@@ -41,10 +41,12 @@ router.post("/login", async (req, res) => {
       [username]
     );
 
+    // DEBUG: user not found
     if (users.length === 0) {
+      console.log("LOGIN DEBUG: no user found for:", JSON.stringify(username));
       return res.status(401).json({
         success: false,
-        message: "Invalid username or password",
+        message: "Invalid username or password (user not found)",
       });
     }
 
@@ -55,10 +57,17 @@ router.post("/login", async (req, res) => {
       user.password_hash
     );
 
+    // DEBUG: password mismatch
     if (!passwordMatch) {
+      console.log(
+        "LOGIN DEBUG: password mismatch. user:",
+        JSON.stringify(username),
+        "password length:",
+        password.length
+      );
       return res.status(401).json({
         success: false,
-        message: "Invalid username or password",
+        message: "Invalid username or password (password mismatch)",
       });
     }
 
