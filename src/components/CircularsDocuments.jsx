@@ -18,7 +18,7 @@ const API_BASE = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 ).replace(/\/+$/, "");
 
-const MAX_PDF_SIZE = 10 * 1024 * 1024;
+const MAX_PDF_SIZE = 25 * 1024 * 1024;
 
 const TYPE_OPTIONS = ["Circular", "Notification", "Letter", "Other"];
 
@@ -336,7 +336,7 @@ function validatePdf(file, label) {
   if (!file) return "";
   if (!file.name.toLowerCase().endsWith(".pdf")) return `${label} must be a PDF file.`;
   if (file.type && file.type !== "application/pdf") return `${label} must be a valid PDF file.`;
-  if (file.size > MAX_PDF_SIZE) return `${label} must be 10 MB or smaller.`;
+  if (file.size > MAX_PDF_SIZE) return `${label} must be 25 MB or smaller.`;
   return "";
 }
 
@@ -625,7 +625,7 @@ const RecordModal = memo(function RecordModal({
                 return (
                   <div className="cd-field cd-field-full" key={upload.key}>
                     <label htmlFor={inputId}>
-                      Upload {upload.label} (max 10 MB)
+                      Upload {upload.label} (max 25 MB)
                     </label>
                     <input
                       id={inputId}
