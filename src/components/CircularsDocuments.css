@@ -1,7 +1,6 @@
-
-/* =================================
+/* ================================
    Census 2027 - Circulars/Documents
-   ================================= */
+   ================================ */
 
 .cd-page {
   width: 100%;
@@ -18,8 +17,6 @@
 .cd-page *::after {
   box-sizing: border-box;
 }
-
-/* Page header */
 
 .cd-page-header {
   display: flex;
@@ -203,7 +200,7 @@
   margin-top: 22px;
 }
 
-/* General buttons */
+/* Buttons */
 
 .cd-btn {
   display: inline-flex;
@@ -373,7 +370,7 @@
   box-shadow: 0 0 0 3px rgba(40, 116, 189, 0.12);
 }
 
-/* Table */
+/* Table: keep as a table on phones and tablets */
 
 .cd-table-wrapper {
   width: 100%;
@@ -450,65 +447,28 @@
   word-break: normal;
 }
 
-/* PDF View and Download buttons */
+/* PDF link button */
 
-.cd-pdf-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  min-width: 145px;
-}
-
-.cd-link-btn,
-.cd-download-btn {
+.cd-link-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 30px;
   padding: 6px 10px;
-  border: 1px solid transparent;
+  border: 1px solid #bfd7f5;
   border-radius: 5px;
+  background: #eaf3ff;
+  color: #164e8a;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-.cd-link-btn {
-  border-color: #bfd7f5;
-  background: #eaf3ff;
-  color: #164e8a;
 }
 
 .cd-link-btn:hover {
   background: #d6e8ff;
   border-color: #8db8ed;
 }
-
-.cd-download-btn {
-  border-color: #b9dfc4;
-  background: #eaf8ee;
-  color: #176b32;
-}
-
-.cd-download-btn:hover {
-  background: #d5f0dd;
-  border-color: #8fcba0;
-}
-
-.cd-link-btn:focus-visible,
-.cd-download-btn:focus-visible {
-  outline: 2px solid #2874bd;
-  outline-offset: 2px;
-}
-
-/* Empty and actions */
 
 .cd-empty {
   padding: 28px 16px !important;
@@ -551,7 +511,10 @@
   border: 0;
 }
 
-/* Modal */
+/* ================================
+   Modal (rendered in document.body via portal,
+   so everything is scoped to .cd-modal-overlay)
+   ================================ */
 
 .cd-modal-overlay {
   position: fixed;
@@ -652,12 +615,8 @@
   background: #f7faff;
 }
 
-.cd-modal-pdf-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
+.cd-modal .cd-link-btn {
+  align-self: flex-start;
 }
 
 .cd-modal small {
@@ -670,28 +629,14 @@
   font-size: 12px;
 }
 
-/* Animations */
-
 @keyframes cd-fade {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes cd-pop {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -701,9 +646,9 @@
   }
 }
 
-/* =================================
+/* ================================
    Responsive
-   ================================= */
+   ================================ */
 
 /* Tablet */
 
@@ -822,10 +767,6 @@
   .cd-description {
     min-width: 200px;
     max-width: 280px;
-  }
-
-  .cd-pdf-actions {
-    min-width: 145px;
   }
 
   .cd-alert {
