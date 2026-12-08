@@ -1,3 +1,4 @@
+
 import React, {
   memo,
   useCallback,
@@ -22,10 +23,6 @@ const MAX_PDF_SIZE = 10 * 1024 * 1024;
 
 const TYPE_OPTIONS = ["Circular", "Notification", "Letter", "Other"];
 
-/**
- * Everything that differs between ORGI and DCO lives here.
- * The UI (form, table, search, validation, FormData) is generated from it.
- */
 const SECTIONS = {
   orgi: {
     tabLabel: "Circular ORGI",
@@ -35,6 +32,7 @@ const SECTIONS = {
     typeField: "doc_type",
     defaultType: "ORGI",
     typeBadge: "Circular(ORGI)",
+
     emptyForm: {
       sr_no: "",
       document_no: "",
@@ -47,8 +45,9 @@ const SECTIONS = {
       link_en: "",
       link_hi: "",
     },
-    // hidden values sent back to the server (existing PDF paths)
+
     keepFields: ["link_en", "link_hi"],
+
     fields: [
       { name: "sr_no", label: "Serial No.", type: "number" },
       { name: "document_no", label: "Document No.", required: true },
@@ -56,13 +55,25 @@ const SECTIONS = {
       { name: "reference_no_en", label: "Reference No. (English)" },
       { name: "reference_no_hi", label: "Reference No. (Hindi)" },
       { name: "doc_type", label: "Circular Type", type: "select" },
-      { name: "description_en", label: "Description (English)", type: "textarea", rows: 3 },
-      { name: "description_hi", label: "Description (Hindi)", type: "textarea", rows: 3 },
+      {
+        name: "description_en",
+        label: "Description (English)",
+        type: "textarea",
+        rows: 3,
+      },
+      {
+        name: "description_hi",
+        label: "Description (Hindi)",
+        type: "textarea",
+        rows: 3,
+      },
     ],
+
     uploads: [
       { key: "english_pdf", label: "English PDF", linkField: "link_en" },
       { key: "hindi_pdf", label: "Hindi PDF", linkField: "link_hi" },
     ],
+
     columns: [
       { label: "Sr. No.", kind: "sr" },
       { label: "Document No.", field: "document_no" },
@@ -75,6 +86,7 @@ const SECTIONS = {
       { label: "Hindi PDF", kind: "pdf", field: "link_hi" },
       { label: "Type", kind: "type", field: "doc_type" },
     ],
+
     searchFields: [
       "sr_no",
       "document_no",
@@ -84,19 +96,31 @@ const SECTIONS = {
       "description_hi",
       "doc_type",
     ],
-    // field aliases accepted from the backend
+
     aliases: {
       sr_no: ["sr_no", "srNo", "serial_no", "serialNo"],
       document_no: ["document_no", "documentNo"],
       circular_date: ["circular_date", "date", "circularDate"],
-      reference_no_en: ["reference_no_en", "referenceNoEn", "reference_no", "referenceNo"],
+      reference_no_en: [
+        "reference_no_en",
+        "referenceNoEn",
+        "reference_no",
+        "referenceNo",
+      ],
       reference_no_hi: ["reference_no_hi", "referenceNoHi"],
       description_en: ["description_en", "descriptionEn"],
       description_hi: ["description_hi", "descriptionHi"],
       link_en: ["link_en", "linkEn", "english_pdf", "englishPdf"],
       link_hi: ["link_hi", "linkHi", "hindi_pdf", "hindiPdf"],
-      doc_type: ["doc_type", "docType", "circular_type", "circularType", "type"],
+      doc_type: [
+        "doc_type",
+        "docType",
+        "circular_type",
+        "circularType",
+        "type",
+      ],
     },
+
     validate: (form) =>
       !form.description_en.trim() && !form.description_hi.trim()
         ? "Enter an English or Hindi description."
@@ -111,6 +135,7 @@ const SECTIONS = {
     typeField: "circular_type",
     defaultType: "DCO",
     typeBadge: "Circular(DCO)",
+
     emptyForm: {
       sr_no: "",
       document_no: "",
@@ -120,7 +145,9 @@ const SECTIONS = {
       description_gu: "",
       gujarati_pdf: "",
     },
+
     keepFields: ["gujarati_pdf"],
+
     fields: [
       { name: "sr_no", label: "Serial No.", type: "number" },
       { name: "document_no", label: "Document No.", required: true },
@@ -136,9 +163,15 @@ const SECTIONS = {
         placeholder: "ગુજરાતીમાં વિગતો દાખલ કરો",
       },
     ],
+
     uploads: [
-      { key: "gujarati_pdf_file", label: "Gujarati PDF", linkField: "gujarati_pdf" },
+      {
+        key: "gujarati_pdf_file",
+        label: "Gujarati PDF",
+        linkField: "gujarati_pdf",
+      },
     ],
+
     columns: [
       { label: "Sr. No.", kind: "sr" },
       { label: "Document No.", field: "document_no" },
@@ -148,6 +181,7 @@ const SECTIONS = {
       { label: "Gujarati PDF", kind: "pdf", field: "gujarati_pdf" },
       { label: "Type", kind: "type", field: "circular_type" },
     ],
+
     searchFields: [
       "sr_no",
       "document_no",
@@ -155,6 +189,7 @@ const SECTIONS = {
       "description_gu",
       "circular_type",
     ],
+
     aliases: {
       sr_no: ["sr_no", "srNo", "serial_no", "serialNo"],
       document_no: ["document_no", "documentNo"],
@@ -178,8 +213,15 @@ const SECTIONS = {
         "pdfLink",
         "pdf",
       ],
-      circular_type: ["circular_type", "circularType", "doc_type", "docType", "type"],
+      circular_type: [
+        "circular_type",
+        "circularType",
+        "doc_type",
+        "docType",
+        "type",
+      ],
     },
+
     validate: () => "",
   },
 };
@@ -187,7 +229,7 @@ const SECTIONS = {
 const RECORD_LIST_KEYS = ["records", "rows", "circulars", "documents"];
 
 /* ------------------------------------------------------------------ */
-/* Helpers (pure, defined once)                                        */
+/* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
 function getToken() {
@@ -216,6 +258,7 @@ async function apiRequest(url, { headers, body, ...options } = {}) {
 
   const text = await response.text();
   let data = {};
+
   if (text) {
     try {
       data = JSON.parse(text);
@@ -229,6 +272,7 @@ async function apiRequest(url, { headers, body, ...options } = {}) {
       data.message || data.error || `Request failed: ${response.status}`
     );
   }
+
   return data;
 }
 
@@ -236,18 +280,24 @@ function extractRecords(response) {
   if (Array.isArray(response)) return response;
 
   const containers = [response, response?.data, response?.result];
+
   for (const box of containers) {
     if (Array.isArray(box)) return box;
+
     for (const key of ["data", ...RECORD_LIST_KEYS]) {
       if (Array.isArray(box?.[key])) return box[key];
     }
   }
+
   return [];
 }
 
 function getId(record) {
-  const value = record?.id ?? record?.record_id ?? record?.recordId ?? record?.ID;
+  const value =
+    record?.id ?? record?.record_id ?? record?.recordId ?? record?.ID;
+
   if (value == null || String(value).trim() === "") return null;
+
   const id = Number(value);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
@@ -261,21 +311,28 @@ function pick(record, keys, fallback = "") {
 
 function toInputDate(value) {
   if (!value) return "";
+
   const text = String(value).trim();
 
   const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
 
   const local = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+
   if (local) {
-    return `${local[3]}-${local[2].padStart(2, "0")}-${local[1].padStart(2, "0")}`;
+    return `${local[3]}-${local[2].padStart(2, "0")}-${local[1].padStart(
+      2,
+      "0"
+    )}`;
   }
+
   return "";
 }
 
 function displayDate(value) {
   const date = toInputDate(value);
   if (!date) return value || "-";
+
   const [year, month, day] = date.split("-");
   return `${day}/${month}/${year}`;
 }
@@ -290,53 +347,108 @@ function cleanPdfValue(value) {
   if (text.startsWith("<") && text.endsWith(">")) {
     text = text.slice(1, -1).trim();
   }
+
   return text;
 }
 
-/** Supports external URLs, server paths (/circulars/pdf/x.pdf) and /api/... paths */
+/* Supports external URLs, Cloudinary URLs and local backend paths. */
 function resolvePdfUrl(value) {
   const path = cleanPdfValue(value);
   if (!path) return "";
+
   if (/^https?:\/\//i.test(path)) return path;
-  if (path.startsWith("/api/")) return `${API_BASE.replace(/\/api$/i, "")}${path}`;
+
+  if (path.startsWith("/api/")) {
+    return `${API_BASE.replace(/\/api$/i, "")}${path}`;
+  }
+
   return path.startsWith("/") ? `${API_BASE}${path}` : `${API_BASE}/${path}`;
+}
+
+/* Create a download URL without changing unrelated external URLs. */
+function getPdfDownloadUrl(value) {
+  const url = resolvePdfUrl(value);
+  if (!url) return "";
+
+  // Cloudinary: request attachment delivery.
+  if (/res\.cloudinary\.com/i.test(url) && /\/upload\//i.test(url)) {
+    return url.replace(/\/upload\//i, "/upload/fl_attachment/");
+  }
+
+  // Local backend: the PDF route should read ?download=1.
+  try {
+    const parsedUrl = new URL(url);
+    const apiOrigin = new URL(API_BASE).origin;
+
+    if (parsedUrl.origin === apiOrigin) {
+      parsedUrl.searchParams.set("download", "1");
+      return parsedUrl.toString();
+    }
+  } catch {
+    // If the URL cannot be parsed, retain the original URL.
+  }
+
+  return url;
 }
 
 function normalizeRecord(record, config) {
   const out = { ...record, id: getId(record) };
 
   for (const [field, keys] of Object.entries(config.aliases)) {
-    out[field] = pick(record, keys, field === config.typeField ? config.defaultType : "");
+    out[field] = pick(
+      record,
+      keys,
+      field === config.typeField ? config.defaultType : ""
+    );
   }
 
   out.circular_date = toInputDate(out.circular_date);
+
   for (const { linkField } of config.uploads) {
     out[linkField] = cleanPdfValue(out[linkField]);
   }
+
   return out;
 }
 
 function recordToForm(record, config) {
   const form = { ...config.emptyForm };
+
   for (const key of Object.keys(form)) {
     form[key] = record[key] ?? "";
   }
+
   form[config.typeField] = record[config.typeField] || config.defaultType;
+
   return form;
 }
 
 function typeLabel(value, fallback) {
   const text = String(value ?? "").trim() || fallback;
   const upper = text.toUpperCase();
-  if (upper === "ORGI" || upper === "DCO") return `Circular(${upper})`;
+
+  if (upper === "ORGI" || upper === "DCO") {
+    return `Circular(${upper})`;
+  }
+
   return text;
 }
 
 function validatePdf(file, label) {
   if (!file) return "";
-  if (!file.name.toLowerCase().endsWith(".pdf")) return `${label} must be a PDF file.`;
-  if (file.type && file.type !== "application/pdf") return `${label} must be a valid PDF file.`;
-  if (file.size > MAX_PDF_SIZE) return `${label} must be 10 MB or smaller.`;
+
+  if (!file.name.toLowerCase().endsWith(".pdf")) {
+    return `${label} must be a PDF file.`;
+  }
+
+  if (file.type && file.type !== "application/pdf") {
+    return `${label} must be a valid PDF file.`;
+  }
+
+  if (file.size > MAX_PDF_SIZE) {
+    return `${label} must be 10 MB or smaller.`;
+  }
+
   return "";
 }
 
@@ -351,9 +463,10 @@ function validateForm(form, files, config) {
   if (custom) return custom;
 
   for (const upload of config.uploads) {
-    const error = validatePdf(files[upload.key], `${upload.label}`);
+    const error = validatePdf(files[upload.key], upload.label);
     if (error) return error;
   }
+
   return "";
 }
 
@@ -363,24 +476,33 @@ function buildFormData(form, files, config) {
 
   for (const field of config.fields) {
     if (skip.has(field.name)) continue;
+
     const value = form[field.name];
-    body.append(field.name, typeof value === "string" ? value.trim() : String(value ?? ""));
+
+    body.append(
+      field.name,
+      typeof value === "string" ? value.trim() : String(value ?? "")
+    );
   }
 
-  for (const name of config.keepFields) body.append(name, form[name] || "");
+  for (const name of config.keepFields) {
+    body.append(name, form[name] || "");
+  }
 
   for (const { key } of config.uploads) {
     if (files[key]) body.append(key, files[key]);
   }
+
   return body;
 }
 
 /* ------------------------------------------------------------------ */
-/* Small presentational components (memoized)                          */
+/* Small presentational components                                     */
 /* ------------------------------------------------------------------ */
 
 const Alert = memo(function Alert({ type, message, onClose }) {
   if (!message) return null;
+
   return (
     <div
       className={`cd-alert cd-alert-${type}`}
@@ -394,12 +516,32 @@ const Alert = memo(function Alert({ type, message, onClose }) {
   );
 });
 
-const PdfButton = memo(function PdfButton({ value, label = "View PDF", onOpen }) {
+/* View + Download buttons */
+const PdfButton = memo(function PdfButton({ value, onOpen }) {
   if (!value) return "-";
+
+  const downloadUrl = getPdfDownloadUrl(value);
+
   return (
-    <button type="button" className="cd-link-btn" onClick={() => onOpen(value)}>
-      {label}
-    </button>
+    <div className="cd-pdf-actions">
+      <button
+        type="button"
+        className="cd-link-btn"
+        onClick={() => onOpen(value)}
+      >
+        View
+      </button>
+
+      <a
+        href={downloadUrl}
+        className="cd-download-btn"
+        target="_blank"
+        rel="noopener noreferrer"
+        download
+      >
+        Download
+      </a>
+    </div>
   );
 });
 
@@ -409,14 +551,19 @@ function renderCell(column, record, index, onOpen, config) {
   switch (column.kind) {
     case "sr":
       return record.sr_no || index + 1;
+
     case "date":
       return displayDate(value);
+
     case "pdf":
       return <PdfButton value={value} onOpen={onOpen} />;
+
     case "type":
       return typeLabel(value, config.defaultType);
+
     case "desc":
       return String(value ?? "").trim() || "-";
+
     default:
       return value || "-";
   }
@@ -453,6 +600,7 @@ const RecordRow = memo(function RecordRow({
         >
           Edit
         </button>
+
         <button
           type="button"
           className="cd-btn cd-btn-delete"
@@ -461,6 +609,7 @@ const RecordRow = memo(function RecordRow({
         >
           {isDeleting ? "Deleting..." : "Delete"}
         </button>
+
         {!id && <small className="cd-id-warning">Missing ID</small>}
       </td>
     </tr>
@@ -472,6 +621,7 @@ const FormField = memo(function FormField({ field, value, onChange }) {
   const full = field.type === "textarea" ? " cd-field-full" : "";
 
   let control;
+
   if (field.type === "textarea") {
     control = (
       <textarea
@@ -486,7 +636,12 @@ const FormField = memo(function FormField({ field, value, onChange }) {
     );
   } else if (field.type === "select") {
     control = (
-      <select id={id} name={field.name} value={value} onChange={onChange}>
+      <select
+        id={id}
+        name={field.name}
+        value={value}
+        onChange={onChange}
+      >
         {field.options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -537,7 +692,6 @@ const RecordModal = memo(function RecordModal({
 }) {
   const firstFieldRef = useRef(null);
 
-  // select options depend on the section's default type
   const fields = useMemo(
     () =>
       config.fields.map((field) =>
@@ -546,7 +700,10 @@ const RecordModal = memo(function RecordModal({
               ...field,
               options: [
                 { value: config.defaultType, label: config.typeBadge },
-                ...TYPE_OPTIONS.map((t) => ({ value: t, label: t })),
+                ...TYPE_OPTIONS.map((type) => ({
+                  value: type,
+                  label: type,
+                })),
               ],
             }
           : field
@@ -554,7 +711,6 @@ const RecordModal = memo(function RecordModal({
     [config]
   );
 
-  // Esc to close, lock page scroll, focus first input
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.key === "Escape" && !saving) onClose();
@@ -562,6 +718,7 @@ const RecordModal = memo(function RecordModal({
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
@@ -570,9 +727,10 @@ const RecordModal = memo(function RecordModal({
     };
   }, [saving, onClose]);
 
-  // focus first input once when the modal opens
   useEffect(() => {
-    firstFieldRef.current?.querySelector("input, textarea, select")?.focus();
+    firstFieldRef.current
+      ?.querySelector("input, textarea, select")
+      ?.focus();
   }, []);
 
   const title = editingId
@@ -594,6 +752,7 @@ const RecordModal = memo(function RecordModal({
       >
         <div className="cd-modal-header">
           <h2 id="cd-modal-title">{title}</h2>
+
           <button
             type="button"
             className="cd-modal-close"
@@ -627,40 +786,52 @@ const RecordModal = memo(function RecordModal({
                     <label htmlFor={inputId}>
                       Upload {upload.label} (max 10 MB)
                     </label>
+
                     <input
                       id={inputId}
                       type="file"
                       accept="application/pdf,.pdf"
                       onChange={(event) =>
-                        onFileChange(upload.key, event.target.files?.[0] || null)
+                        onFileChange(
+                          upload.key,
+                          event.target.files?.[0] || null
+                        )
                       }
                     />
+
                     {editingId &&
                       (current ? (
-                        <button
-                          type="button"
-                          className="cd-link-btn"
-                          onClick={() => onOpenPdf(current)}
-                        >
-                          View current PDF
-                        </button>
+                        <div className="cd-modal-pdf-actions">
+                          <span className="cd-muted">Current PDF:</span>
+                          <PdfButton value={current} onOpen={onOpenPdf} />
+                        </div>
                       ) : (
-                        <span className="cd-muted">No PDF uploaded</span>
+                        <span className="cd-muted">
+                          No PDF uploaded
+                        </span>
                       ))}
-                    {selected && <small>Selected: {selected.name}</small>}
+
+                    {selected && (
+                      <small>Selected: {selected.name}</small>
+                    )}
                   </div>
                 );
               })}
             </div>
 
             <div className="cd-form-actions">
-              <button type="submit" className="cd-btn cd-btn-primary" disabled={saving}>
+              <button
+                type="submit"
+                className="cd-btn cd-btn-primary"
+                disabled={saving}
+              >
                 {saving
                   ? "Uploading and Saving..."
                   : editingId
                   ? "Update Record"
                   : "Add Record"}
               </button>
+
               <button
                 type="button"
                 className="cd-btn cd-btn-secondary"
@@ -705,16 +876,17 @@ export default function CircularsDocuments() {
   const isOrgi = section === "orgi";
   const records = data[section];
 
-  /* ---- loading (aborts stale requests when switching tabs) ---- */
-
+  /* Loading */
   const abortRef = useRef(null);
 
   const loadRecords = useCallback(async (target) => {
     abortRef.current?.abort();
+
     const controller = new AbortController();
     abortRef.current = controller;
 
     const targetConfig = SECTIONS[target];
+
     setLoading(true);
     setError("");
 
@@ -722,25 +894,32 @@ export default function CircularsDocuments() {
       const response = await apiRequest(targetConfig.endpoint, {
         signal: controller.signal,
       });
+
       const rows = extractRecords(response).map((row) =>
         normalizeRecord(row, targetConfig)
       );
-      setData((previous) => ({ ...previous, [target]: rows }));
+
+      setData((previous) => ({
+        ...previous,
+        [target]: rows,
+      }));
     } catch (err) {
       if (err.name === "AbortError") return;
       setError(`Unable to load records: ${err.message}`);
     } finally {
-      if (abortRef.current === controller) setLoading(false);
+      if (abortRef.current === controller) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     loadRecords(section);
+
     return () => abortRef.current?.abort();
   }, [section, loadRecords]);
 
-  /* ---- form state ---- */
-
+  /* Form state */
   const closeForm = useCallback(() => {
     setFormOpen(false);
     setEditingId(null);
@@ -761,11 +940,18 @@ export default function CircularsDocuments() {
 
   const handleChange = useCallback((event) => {
     const { name, value } = event.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
   }, []);
 
   const handleFileChange = useCallback((key, file) => {
-    setFiles((previous) => ({ ...previous, [key]: file }));
+    setFiles((previous) => ({
+      ...previous,
+      [key]: file,
+    }));
   }, []);
 
   const handleAddClick = useCallback(() => {
@@ -780,6 +966,7 @@ export default function CircularsDocuments() {
   const handleEdit = useCallback(
     (record) => {
       const id = getId(record);
+
       if (!id) {
         setError("Record ID is missing. Check the backend SELECT query.");
         return;
@@ -797,27 +984,31 @@ export default function CircularsDocuments() {
 
   const openPdf = useCallback((value) => {
     const url = resolvePdfUrl(value);
+
     if (!url) {
       setError("No PDF is available for this record.");
       return;
     }
+
     window.open(url, "_blank", "noopener,noreferrer");
   }, []);
 
-  /* ---- save / delete ---- */
-
+  /* Save */
   const handleSubmit = async (event) => {
     event.preventDefault();
+
     setError("");
     setSuccess("");
 
     const validationError = validateForm(form, files, config);
+
     if (validationError) {
       setError(validationError);
       return;
     }
 
     setSaving(true);
+
     try {
       const url = editingId
         ? `${config.endpoint}/${encodeURIComponent(editingId)}`
@@ -830,8 +1021,11 @@ export default function CircularsDocuments() {
 
       setSuccess(
         response.message ||
-          (editingId ? "Record updated successfully." : "Record added successfully.")
+          (editingId
+            ? "Record updated successfully."
+            : "Record added successfully.")
       );
+
       closeForm();
       await loadRecords(section);
     } catch (err) {
@@ -841,15 +1035,23 @@ export default function CircularsDocuments() {
     }
   };
 
+  /* Delete */
   const handleDelete = useCallback(
     async (record) => {
       const id = getId(record);
+
       if (!id) {
         setError("Record ID is missing. Check the backend SELECT query.");
         return;
       }
 
-      if (!window.confirm(`Delete record ${record.document_no || `ID ${id}`}?`)) return;
+      if (
+        !window.confirm(
+          `Delete record ${record.document_no || `ID ${id}`}?`
+        )
+      ) {
+        return;
+      }
 
       setError("");
       setSuccess("");
@@ -860,7 +1062,9 @@ export default function CircularsDocuments() {
           `${config.endpoint}/${encodeURIComponent(id)}`,
           { method: "DELETE" }
         );
+
         setSuccess(response.message || "Record deleted successfully.");
+
         await loadRecords(section);
       } catch (err) {
         setError(`Unable to delete record: ${err.message}`);
@@ -871,16 +1075,18 @@ export default function CircularsDocuments() {
     [config, section, loadRecords]
   );
 
-  /* ---- derived data ---- */
-
+  /* Derived data */
   const sortedRecords = useMemo(
     () =>
-      [...records].sort((a, b) => (Number(b.sr_no) || 0) - (Number(a.sr_no) || 0)),
+      [...records].sort(
+        (a, b) => (Number(b.sr_no) || 0) - (Number(a.sr_no) || 0)
+      ),
     [records]
   );
 
   const filteredRecords = useMemo(() => {
     const query = deferredSearch.trim().toLowerCase();
+
     if (!query) return sortedRecords;
 
     return sortedRecords.filter((record) =>
@@ -895,8 +1101,7 @@ export default function CircularsDocuments() {
 
   const columnCount = config.columns.length + 1;
 
-  /* ---- render ---- */
-
+  /* Render */
   return (
     <div className="cd-page">
       <div className="cd-page-header">
@@ -915,7 +1120,11 @@ export default function CircularsDocuments() {
         </button>
       </div>
 
-      <div className="cd-tabs" role="tablist" aria-label="Circular category">
+      <div
+        className="cd-tabs"
+        role="tablist"
+        aria-label="Circular category"
+      >
         {Object.entries(SECTIONS).map(([key, item]) => (
           <button
             key={key}
@@ -935,7 +1144,12 @@ export default function CircularsDocuments() {
 
       <div className="cd-toolbar">
         <h2>{config.listTitle}</h2>
-        <button type="button" className="cd-btn cd-btn-primary" onClick={handleAddClick}>
+
+        <button
+          type="button"
+          className="cd-btn cd-btn-primary"
+          onClick={handleAddClick}
+        >
           + Add Record
         </button>
       </div>
@@ -958,14 +1172,20 @@ export default function CircularsDocuments() {
       <section className="cd-panel cd-records-panel">
         <div className="cd-panel-header cd-records-heading">
           <div>
-            <h2>{isOrgi ? "ORGI Circular List" : "DCO Circular List"}</h2>
-            <p className="cd-record-count">{filteredRecords.length} record(s)</p>
+            <h2>
+              {isOrgi ? "ORGI Circular List" : "DCO Circular List"}
+            </h2>
+
+            <p className="cd-record-count">
+              {filteredRecords.length} record(s)
+            </p>
           </div>
 
           <div className="cd-search">
             <label className="cd-sr-only" htmlFor="cd-search">
               Search records
             </label>
+
             <input
               id="cd-search"
               type="search"
@@ -994,7 +1214,9 @@ export default function CircularsDocuments() {
                 {filteredRecords.length === 0 ? (
                   <tr>
                     <td colSpan={columnCount} className="cd-empty">
-                      {search ? "No matching records." : "No records found."}
+                      {search
+                        ? "No matching records."
+                        : "No records found."}
                     </td>
                   </tr>
                 ) : (
