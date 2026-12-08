@@ -1,3 +1,4 @@
+
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
@@ -8,10 +9,8 @@ const db = require("../db/db");
 
 /* ================= LOCAL PDF FOLDERS ================= */
 
-// Project root (parent of the routes folder)
 const ROOT = path.join(__dirname, "..");
 
-// Folders where PDFs may be stored. Add your upload folder here if different.
 const PDF_ROOTS = [
   path.join(ROOT, "pdfs"),
   path.join(ROOT, "uploads"),
@@ -26,27 +25,32 @@ const PDF_ROOTS = [
 
 function getDriveId(url) {
   const text = String(url || "");
-  const m =
+
+  const match =
     text.match(/drive\.google\.com\/file\/d\/([\w-]+)/i) ||
     text.match(/[?&]id=([\w-]+)/i);
-  return m ? m[1] : "";
+
+  return match ? match[1] : "";
 }
 
 function makeFileName(documentNo, id) {
   const base = String(documentNo || `document-${id}`)
     .replace(/[^\w.-]+/g, "_")
     .replace(/^_+|_+$/g, "");
+
   return `${base || `document-${id}`}.pdf`;
 }
 
 const SKIP_DIRS = new Set(["node_modules", ".git"]);
 const fileCache = new Map();
 
-// Search a folder tree for a file with this exact name
+/* ================= SEARCH LOCAL PDF ================= */
+
 function searchByName(dir, name, depth = 0) {
   if (depth > 8) return null;
 
   let entries;
+
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
   } catch {
@@ -61,7 +65,12 @@ function searchByName(dir, name, depth = 0) {
 
   for (const entry of entries) {
     if (entry.isDirectory() && !SKIP_DIRS.has(entry.name)) {
-      const found = searchByName(path.join(dir, entry.name), name, depth + 1);
+      const found = searchByName(
+        path.join(dir, entry.name),
+        name,
+        depth + 1
+      );
+
       if (found) return found;
     }
   }
@@ -69,18 +78,15 @@ function searchByName(dir, name, depth = 0) {
   return null;
 }
 
-/**
- * Finds a local PDF from the value saved in the DB.
- * Handles: "file.pdf", "uploads/file.pdf", "/circulars/pdf/file.pdf",
- * "/api/uploads/file.pdf", Windows paths, URL-encoded names.
- */
+/* ================= FIND LOCAL PDF ================= */
+
 function findLocalFile(link) {
   let clean = String(link || "").trim();
 
   try {
     clean = decodeURIComponent(clean);
   } catch {
-    /* keep as is */
+    // Keep original value.
   }
 
   clean = clean
@@ -91,72 +97,105 @@ function findLocalFile(link) {
   const fileName = path.basename(clean);
 
   const cached = fileCache.get(fileName);
-  if (cached && fs.existsSync(cached)) return cached;
+
+  if (cached && fs.existsSync(cached)) {
+    return cached;
+  }
 
   const candidates = [];
 
   for (const root of PDF_ROOTS) {
-    candidates.push(path.join(root, clean)); // full relative path
-    candidates.push(path.join(root, fileName)); // filename only
+    candidates.push(path.join(root, clean));
+    candidates.push(path.join(root, fileName));
   }
 
-  candidates.push(path.join(ROOT, clean)); // relative to project root
+  candidates.push(path.join(ROOT, clean));
 
   for (const candidate of candidates) {
     const resolved = path.resolve(candidate);
 
-    // security: file must stay inside the project folder
-    if (!resolved.startsWith(path.resolve(ROOT))) continue;
+    // Prevent paths outside the project directory.
+    if (
+      resolved !== path.resolve(ROOT) &&
+      !resolved.startsWith(path.resolve(ROOT) + path.sep)
+    ) {
+      continue;
+    }
 
-    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
-      return resolved;
+    try {
+      if (
+        fs.existsSync(resolved) &&
+        fs.statSync(resolved).isFile()
+      ) {
+        fileCache.set(fileName, resolved);
+        return resolved;
+      }
+    } catch {
+      // Try next candidate.
     }
   }
 
-  // Last try: search the whole project for this file name
-  const found =
-    searchByName(ROOT, fileName) ||
-    searchByName(process.cwd(), fileName);
+  // Search project directory by filename.
+  const found = searchByName(ROOT, fileName);
 
   if (found) {
     fileCache.set(fileName, found);
-    console.log("PDF found at:", found);
+    console.log("DCO PDF found:", found);
     return found;
   }
 
-  console.error("PDF not found. Link in DB:", link);
-  console.error(
-    "Tried:",
-    candidates.map((c) => path.resolve(c))
-  );
+  console.error("DCO PDF not found:", link);
 
   return null;
 }
 
-/**
- * Shared handler for view (inline) and download (attachment).
- * mode = "inline" | "attachment"
- */
+/* ================= VIEW / DOWNLOAD PDF ================= */
+
 async function sendPdf(req, res, mode) {
   try {
     const { id } = req.params;
 
-    const [rows] = await db.query(
-      `SELECT document_no, gujarati_pdf AS link
-       FROM circulars_dco
-       WHERE sr_no = ?`,
-      [id]
-    );
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        error: "Document ID is required.",
+      });
+    }
+
+    /*
+      Use id if available.
+      If id is NULL, use sr_no.
+    */
+    const sql = `
+      SELECT
+        COALESCE(id, sr_no) AS id,
+        document_no,
+        gujarati_pdf AS link
+      FROM circulars_dco
+      WHERE COALESCE(id, sr_no) = ?
+      LIMIT 1
+    `;
+
+    const [rows] = await db.query(sql, [id]);
 
     if (!rows.length || !rows[0].link) {
-      return res.status(404).json({ error: "PDF not found" });
+      return res.status(404).json({
+        success: false,
+        error: "Gujarati PDF not found.",
+      });
     }
 
     const link = String(rows[0].link).trim();
-    const fileName = makeFileName(rows[0].document_no, id);
+
+    const fileName = makeFileName(
+      rows[0].document_no,
+      rows[0].id
+    );
+
     const disposition = `${mode}; filename="${fileName}"`;
 
-    /* ---------- Case 1: http/https link (Google Drive or other site) ---------- */
+    /* ---------- CASE 1: EXTERNAL URL / GOOGLE DRIVE ---------- */
+
     if (/^https?:\/\//i.test(link)) {
       const driveId = getDriveId(link);
 
@@ -164,16 +203,21 @@ async function sendPdf(req, res, mode) {
         ? `https://drive.google.com/uc?export=download&id=${driveId}`
         : link;
 
-      const upstream = await fetch(fileUrl, { redirect: "follow" });
+      const upstream = await fetch(fileUrl, {
+        redirect: "follow",
+      });
 
-      if (!upstream.ok) {
-        return res.status(502).json({ error: "Unable to fetch PDF" });
+      if (!upstream.ok || !upstream.body) {
+        return res.status(502).json({
+          success: false,
+          error: "Unable to fetch Gujarati PDF.",
+        });
       }
 
-      const contentType = upstream.headers.get("content-type") || "";
+      const contentType =
+        upstream.headers.get("content-type") || "";
 
-      // Drive returns an HTML page for big files (virus scan warning).
-      // In that case send the user to Drive directly.
+      // Google Drive may return an HTML confirmation page.
       if (contentType.includes("text/html")) {
         return res.redirect(fileUrl);
       }
@@ -182,38 +226,77 @@ async function sendPdf(req, res, mode) {
       res.setHeader("Content-Disposition", disposition);
 
       const length = upstream.headers.get("content-length");
-      if (length) res.setHeader("Content-Length", length);
 
-      return Readable.fromWeb(upstream.body).pipe(res);
+      if (length) {
+        res.setHeader("Content-Length", length);
+      }
+
+      const stream = Readable.fromWeb(upstream.body);
+
+      stream.on("error", (error) => {
+        console.error("DCO PDF stream error:", error);
+
+        if (!res.headersSent) {
+          res.status(500).json({
+            success: false,
+            error: "Unable to stream PDF.",
+          });
+        } else {
+          res.destroy(error);
+        }
+      });
+
+      return stream.pipe(res);
     }
 
-    /* ---------- Case 2: local file ---------- */
+    /* ---------- CASE 2: LOCAL PDF ---------- */
+
     const filePath = findLocalFile(link);
 
     if (!filePath) {
-      return res.status(404).json({ error: "File not found" });
+      return res.status(404).json({
+        success: false,
+        error: "Local Gujarati PDF file not found.",
+      });
     }
 
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", disposition);
 
-    return res.sendFile(filePath);
+    return res.sendFile(filePath, (error) => {
+      if (error) {
+        console.error("DCO local PDF error:", error);
+
+        if (!res.headersSent) {
+          res.status(500).json({
+            success: false,
+            error: "Unable to send Gujarati PDF.",
+          });
+        }
+      }
+    });
   } catch (error) {
-    console.error("PDF send error:", error);
+    console.error("DCO PDF request error:", error);
 
     if (!res.headersSent) {
-      return res.status(500).json({ error: "PDF request failed" });
+      return res.status(500).json({
+        success: false,
+        error: "PDF request failed.",
+      });
     }
   }
 }
 
-/* ================= GET /api/documents ================= */
+/* ================= GET ALL DCO DOCUMENTS ================= */
+
+// GET /api/documents
 
 router.get("/", async (req, res) => {
   try {
     const sql = `
       SELECT
-        sr_no AS id,
+        COALESCE(id, sr_no) AS id,
+        sr_no AS srNo,
         document_no AS documentNo,
         reference_no AS referenceNo,
         DATE_FORMAT(circular_date, '%d/%m/%Y') AS date,
@@ -221,20 +304,33 @@ router.get("/", async (req, res) => {
         circular_type AS type,
         gujarati_pdf AS pdf
       FROM circulars_dco
-      ORDER BY sr_no ASC
+      ORDER BY
+        circular_date DESC,
+        COALESCE(id, sr_no) DESC
     `;
 
     const [rows] = await db.query(sql);
 
-    res.json({
+    const data = rows.map((row) => ({
+      id: row.id,
+      srNo: row.srNo ?? "",
+      documentNo: row.documentNo || "",
+      referenceNo: row.referenceNo || "",
+      date: row.date || "",
+      description: row.description || "",
+      type: row.type || "",
+      pdf: row.pdf || "",
+    }));
+
+    return res.status(200).json({
       success: true,
-      count: rows.length,
-      data: rows,
+      count: data.length,
+      data,
     });
   } catch (error) {
     console.error("Documents API error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: "Unable to fetch documents from database.",
     });
@@ -243,12 +339,18 @@ router.get("/", async (req, res) => {
 
 /* ================= PDF ROUTES ================= */
 
-// View in browser:  /api/documents/view/:id
-router.get("/view/:id", (req, res) => sendPdf(req, res, "inline"));
+// View Gujarati PDF
+// GET /api/documents/view/:id
 
-// Force download:   /api/documents/download/:id
-router.get("/download/:id", (req, res) =>
-  sendPdf(req, res, "attachment")
-);
+router.get("/view/:id", (req, res) => {
+  return sendPdf(req, res, "inline");
+});
+
+// Download Gujarati PDF
+// GET /api/documents/download/:id
+
+router.get("/download/:id", (req, res) => {
+  return sendPdf(req, res, "attachment");
+});
 
 module.exports = router;

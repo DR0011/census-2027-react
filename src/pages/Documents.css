@@ -340,3 +340,56 @@
     font-size: 11px;
   }
 }
+
+
+
+.pdf-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 180px;
+}
+
+.pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  border-radius: 5px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.view-btn {
+  background: #17365d;
+  color: #ffffff;
+  border: 1px solid #17365d;
+}
+
+.view-btn:hover {
+  background: #0e2745;
+  color: #ffffff;
+}
+
+.download-btn {
+  background: #198754;
+  color: #ffffff;
+  border: 1px solid #198754;
+}
+
+.download-btn:hover {
+  background: #146c43;
+  color: #ffffff;
+}
+
+.no-pdf {
+  color: #dc3545;
+  font-size: 12px;
+  white-space: nowrap;
+}

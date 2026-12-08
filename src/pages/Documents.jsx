@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import "./Documents.css";
 
@@ -6,6 +7,10 @@ const API_BASE = (
 ).replace(/\/+$/, "");
 
 const API_URL = `${API_BASE}/documents`;
+
+/* =====================================================
+   HELPER: PICK AVAILABLE FIELD
+===================================================== */
 
 function pick(item, keys) {
   for (const key of keys) {
@@ -21,14 +26,15 @@ function pick(item, keys) {
   return "";
 }
 
-// =====================================================
-// NORMALIZE API RESPONSE
-// =====================================================
+/* =====================================================
+   NORMALIZE API RESPONSE
+===================================================== */
 
 function normalizeItem(item) {
   return {
     ...item,
 
+    // Backend returns COALESCE(id, sr_no) AS id
     id: item.id ?? item.document_id ?? item.sr_no ?? null,
 
     documentNo: pick(item, [
@@ -84,16 +90,18 @@ function normalizeItem(item) {
   };
 }
 
-// =====================================================
-// DATE HELPER
-// =====================================================
+/* =====================================================
+   DATE HELPER
+===================================================== */
 
 function parseDate(value) {
   if (!value) return 0;
 
   const text = String(value).trim();
 
-  let match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  let match = text.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/
+  );
 
   if (match) {
     return new Date(
@@ -103,7 +111,9 @@ function parseDate(value) {
     ).getTime();
   }
 
-  match = text.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+  match = text.match(
+    /^(\d{1,2})-(\d{1,2})-(\d{4})$/
+  );
 
   if (match) {
     return new Date(
@@ -113,7 +123,9 @@ function parseDate(value) {
     ).getTime();
   }
 
-  match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  match = text.match(
+    /^(\d{4})-(\d{1,2})-(\d{1,2})/
+  );
 
   if (match) {
     return new Date(
@@ -128,96 +140,100 @@ function parseDate(value) {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-// =====================================================
-// PDF HELPERS
-// =====================================================
+/* =====================================================
+   PDF URL HELPERS
+===================================================== */
 
-function getGoogleDriveFileId(url) {
-  if (!url) return "";
+/*
+  Both View and Download use the backend.
 
-  const text = String(url).trim();
+  View:
+  /api/documents/view/:id
 
-  let match = text.match(
-    /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i
-  );
+  Download:
+  /api/documents/download/:id
+*/
 
-  if (match) return match[1];
-
-  match = text.match(/[?&]id=([a-zA-Z0-9_-]+)/i);
-
-  if (match) return match[1];
-
-  return "";
-}
-
-/**
- * View URL:
- * - Google Drive link  -> Drive preview page
- * - Other http(s) link -> same link
- * - Local file / path  -> backend inline route
- */
 function getViewUrl(link, id) {
-  if (!link || id === null || id === undefined) return "";
-
-  const text = String(link).trim();
-
-  if (/^https?:\/\//i.test(text)) {
-    const fileId = getGoogleDriveFileId(text);
-
-    if (fileId) {
-      return `https://drive.google.com/file/d/${fileId}/view`;
-    }
-
-    return text;
+  if (
+    !link ||
+    id === null ||
+    id === undefined ||
+    String(id).trim() === ""
+  ) {
+    return "";
   }
 
-  return `${API_URL}/view/${id}`;
+  return `${API_URL}/view/${encodeURIComponent(id)}`;
 }
 
-/**
- * Download URL: always goes through the backend, which sends
- * Content-Disposition: attachment, so the browser downloads the file.
- */
 function getDownloadUrl(link, id) {
-  if (!link || id === null || id === undefined) return "";
-  return `${API_URL}/download/${id}`;
+  if (
+    !link ||
+    id === null ||
+    id === undefined ||
+    String(id).trim() === ""
+  ) {
+    return "";
+  }
+
+  return `${API_URL}/download/${encodeURIComponent(id)}`;
 }
+
+/* =====================================================
+   PDF BUTTONS
+===================================================== */
 
 function PdfButtons({ url, id }) {
   const viewUrl = getViewUrl(url, id);
   const downloadUrl = getDownloadUrl(url, id);
 
-  if (!viewUrl) {
-    return <span className="no-pdf">PDF not available</span>;
+  if (!url) {
+    return (
+      <span className="no-pdf">
+        PDF not available
+      </span>
+    );
+  }
+
+  if (!viewUrl || !downloadUrl) {
+    return (
+      <span className="no-pdf">
+        PDF ID not available
+      </span>
+    );
   }
 
   return (
     <div className="pdf-buttons">
+      {/* VIEW PDF */}
+
       <a
         className="pdf-btn view-btn"
         href={viewUrl}
         target="_blank"
         rel="noopener noreferrer"
+        title="View Gujarati PDF"
       >
         View PDF
       </a>
 
-      {downloadUrl && (
-        <a
-          className="pdf-btn download-btn"
-          href={downloadUrl}
-          download
-        >
-          Download PDF
-        </a>
-      )}
+      {/* DOWNLOAD PDF */}
+
+      <a
+        className="pdf-btn download-btn"
+        href={downloadUrl}
+        title="Download Gujarati PDF"
+      >
+        Download PDF
+      </a>
     </div>
   );
 }
 
-// =====================================================
-// SORTABLE COLUMNS
-// =====================================================
+/* =====================================================
+   SORTABLE COLUMNS
+===================================================== */
 
 const SORTABLE_COLUMNS = {
   documentNo: "Document No",
@@ -227,9 +243,9 @@ const SORTABLE_COLUMNS = {
   type: "Type",
 };
 
-// =====================================================
-// MAIN COMPONENT
-// =====================================================
+/* =====================================================
+   MAIN COMPONENT
+===================================================== */
 
 export default function Documents() {
   const [allData, setAllData] = useState([]);
@@ -240,9 +256,9 @@ export default function Documents() {
   const [sortColumn, setSortColumn] = useState("date");
   const [sortDirection, setSortDirection] = useState("desc");
 
-  // ===================================================
-  // FETCH DATA
-  // ===================================================
+  /* ===================================================
+     FETCH DATA
+  =================================================== */
 
   useEffect(() => {
     let cancelled = false;
@@ -262,7 +278,7 @@ export default function Documents() {
 
         const result = await response.json();
 
-        let items;
+        let items = [];
 
         if (Array.isArray(result)) {
           items = result;
@@ -276,15 +292,20 @@ export default function Documents() {
           throw new Error("Invalid API data format");
         }
 
-        if (!cancelled) {
-          setAllData(items.map(normalizeItem));
-          setStatus("ready");
-        }
-      } catch (err) {
-        console.error("DCO documents API error:", err);
+        const normalizedData = items.map(normalizeItem);
 
         if (!cancelled) {
-          setErrorMessage(err.message || "Unable to load API data.");
+          setAllData(normalizedData);
+          setStatus("ready");
+        }
+      } catch (error) {
+        console.error("DCO documents API error:", error);
+
+        if (!cancelled) {
+          setErrorMessage(
+            error.message || "Unable to load API data."
+          );
+
           setStatus("error");
         }
       }
@@ -297,9 +318,9 @@ export default function Documents() {
     };
   }, []);
 
-  // ===================================================
-  // SORT
-  // ===================================================
+  /* ===================================================
+     SORT HANDLER
+  =================================================== */
 
   function handleSort(column) {
     if (sortColumn === column) {
@@ -308,13 +329,15 @@ export default function Documents() {
       );
     } else {
       setSortColumn(column);
-      setSortDirection(column === "date" ? "desc" : "asc");
+      setSortDirection(
+        column === "date" ? "desc" : "asc"
+      );
     }
   }
 
-  // ===================================================
-  // SEARCH AND SORT DATA
-  // ===================================================
+  /* ===================================================
+     SEARCH AND SORT
+  =================================================== */
 
   const filteredData = useMemo(() => {
     const term = search.toLowerCase().trim();
@@ -328,12 +351,14 @@ export default function Documents() {
             item.description,
             item.type,
           ].some((value) =>
-            String(value ?? "").toLowerCase().includes(term)
+            String(value ?? "")
+              .toLowerCase()
+              .includes(term)
           )
         )
       : [...allData];
 
-    result = [...result].sort((a, b) => {
+    result.sort((a, b) => {
       let valueA = a[sortColumn] ?? "";
       let valueB = b[sortColumn] ?? "";
 
@@ -341,8 +366,13 @@ export default function Documents() {
         valueA = parseDate(valueA);
         valueB = parseDate(valueB);
       } else {
-        valueA = String(valueA).toLowerCase().trim();
-        valueB = String(valueB).toLowerCase().trim();
+        valueA = String(valueA)
+          .toLowerCase()
+          .trim();
+
+        valueB = String(valueB)
+          .toLowerCase()
+          .trim();
       }
 
       if (valueA < valueB) {
@@ -357,35 +387,54 @@ export default function Documents() {
     });
 
     return result;
-  }, [allData, search, sortColumn, sortDirection]);
+  }, [
+    allData,
+    search,
+    sortColumn,
+    sortDirection,
+  ]);
 
-  // ===================================================
-  // RENDER
-  // ===================================================
+  /* ===================================================
+     RENDER
+  =================================================== */
 
   return (
     <div className="documents-page">
       <div className="container">
+
+        {/* SEARCH AND MOBILE SORT */}
+
         <div className="header">
           <div className="search-box">
             <input
               type="text"
               placeholder="Search Document No, Reference No, Description, Type..."
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) =>
+                setSearch(event.target.value)
+              }
             />
           </div>
 
           <div className="mobile-sort-bar">
             <select
               value={sortColumn}
-              onChange={(event) => handleSort(event.target.value)}
+              onChange={(event) => {
+                const column = event.target.value;
+
+                setSortColumn(column);
+                setSortDirection(
+                  column === "date" ? "desc" : "asc"
+                );
+              }}
             >
-              {Object.entries(SORTABLE_COLUMNS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  Sort by: {label}
-                </option>
-              ))}
+              {Object.entries(SORTABLE_COLUMNS).map(
+                ([key, label]) => (
+                  <option key={key} value={key}>
+                    Sort by: {label}
+                  </option>
+                )
+              )}
             </select>
 
             <button
@@ -402,32 +451,39 @@ export default function Documents() {
           </div>
         </div>
 
+        {/* TABLE */}
+
         <div className="table-container">
           <table>
             <thead>
               <tr>
                 <th>Sr No</th>
 
-                {Object.entries(SORTABLE_COLUMNS).map(([key, label]) => (
-                  <th
-                    key={key}
-                    data-sortable
-                    onClick={() => handleSort(key)}
-                  >
-                    {label}{" "}
-                    {sortColumn === key
-                      ? sortDirection === "asc"
-                        ? "▲"
-                        : "▼"
-                      : ""}
-                  </th>
-                ))}
+                {Object.entries(SORTABLE_COLUMNS).map(
+                  ([key, label]) => (
+                    <th
+                      key={key}
+                      data-sortable
+                      onClick={() => handleSort(key)}
+                    >
+                      {label}{" "}
+
+                      {sortColumn === key
+                        ? sortDirection === "asc"
+                          ? "▲"
+                          : "▼"
+                        : ""}
+                    </th>
+                  )
+                )}
 
                 <th>PDF</th>
               </tr>
             </thead>
 
             <tbody>
+              {/* LOADING */}
+
               {status === "loading" && (
                 <tr>
                   <td colSpan={7} className="loading">
@@ -435,6 +491,8 @@ export default function Documents() {
                   </td>
                 </tr>
               )}
+
+              {/* ERROR */}
 
               {status === "error" && (
                 <tr>
@@ -448,13 +506,18 @@ export default function Documents() {
                 </tr>
               )}
 
-              {status === "ready" && filteredData.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="no-data">
-                    No data found
-                  </td>
-                </tr>
-              )}
+              {/* NO DATA */}
+
+              {status === "ready" &&
+                filteredData.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="no-data">
+                      No data found
+                    </td>
+                  </tr>
+                )}
+
+              {/* DATA */}
 
               {status === "ready" &&
                 filteredData.map((item, index) => (
@@ -474,16 +537,26 @@ export default function Documents() {
                       {item.referenceNo}
                     </td>
 
-                    <td data-label="Date">{item.date}</td>
+                    <td data-label="Date">
+                      {item.date}
+                    </td>
 
-                    <td data-label="Description" className="description">
+                    <td
+                      data-label="Description"
+                      className="description"
+                    >
                       {item.description}
                     </td>
 
-                    <td data-label="Type">{item.type}</td>
+                    <td data-label="Type">
+                      {item.type}
+                    </td>
 
                     <td data-label="PDF">
-                      <PdfButtons url={item.pdf} id={item.id} />
+                      <PdfButtons
+                        url={item.pdf}
+                        id={item.id}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -491,8 +564,11 @@ export default function Documents() {
           </table>
         </div>
 
+        {/* RECORD COUNT */}
+
         <div className="count">
-          Showing {filteredData.length} of {allData.length} records
+          Showing {filteredData.length} of{" "}
+          {allData.length} records
         </div>
       </div>
     </div>
