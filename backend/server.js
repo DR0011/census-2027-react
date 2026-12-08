@@ -60,6 +60,10 @@ app.use(
   "/api/administrative-units",
   require("./routes/administrativeUnits")
 );
+app.use(
+  "/api/contact-officers",
+  require("./routes/contactOfficerRoutes")
+);
 app.use("/api/circulars", require("./routes/circulars"));
 app.use("/api/documents", require("./routes/documents"));
 app.use("/api/pdfs", require("./routes/pdfUpload.routes"));
