@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -12,18 +13,28 @@ const PORT = process.env.PORT || 5000;
 // MIDDLEWARE
 // ======================================================
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "https://dcoofguj.netlify.app",
+];
+
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "https://dcoofguj.netlify.app",
-    ],
+    origin: (origin, callback) => {
+      // Allow requests without origin (Postman, server-to-server)
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error(`CORS blocked: ${origin}`));
+    },
     credentials: true,
   })
 );
 
 app.use(compression());
-app.use(express.json());
+app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // ======================================================
@@ -34,20 +45,57 @@ app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
     message: "Census 2027 Backend API is running",
+    environment: process.env.NODE_ENV || "development",
   });
 });
 
 // ======================================================
-// TEMPORARY DB TEST (test pachi delete karo)
+// DEPLOYMENT CHECK
+// ======================================================
+
+app.get("/deployment-check-2027", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "NEW BACKEND CODE IS RUNNING",
+    server: "backend/server.js",
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// ======================================================
+// DATABASE TEST
 // ======================================================
 
 app.get("/api/db-test", async (req, res) => {
   try {
     const [rows] = await pool.query("SELECT 1 AS ok");
-    res.json({ connected: true, rows });
+
+    res.status(200).json({
+      success: true,
+      connected: true,
+      rows,
+    });
   } catch (err) {
-    res.status(500).json({ connected: false, error: err.message });
+    console.error("Database test error:", err);
+
+    res.status(500).json({
+      success: false,
+      connected: false,
+      message: err.message,
+    });
   }
+});
+
+// ======================================================
+// CONTACT OFFICERS DEPLOYMENT TEST
+// ======================================================
+
+app.get("/api/contact-officers-debug", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Contact Officers route is registered in server.js",
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // ======================================================
@@ -55,21 +103,32 @@ app.get("/api/db-test", async (req, res) => {
 // ======================================================
 
 app.use("/api/auth", require("./routes/auth"));
+
 app.use("/api/users", require("./routes/users"));
+
 app.use(
   "/api/administrative-units",
   require("./routes/administrativeUnits")
 );
+
+// Contact Officers route MUST be before generic /api route
 app.use(
   "/api/contact-officers",
   require("./routes/contactOfficerRoutes")
 );
+
 app.use("/api/circulars", require("./routes/circulars"));
+
 app.use("/api/documents", require("./routes/documents"));
+
 app.use("/api/pdfs", require("./routes/pdfUpload.routes"));
+
 app.use("/api/password-reset", require("./routes/passwordReset"));
 
-// Generic /:section router (sauthi chhelle)
+// ======================================================
+// GENERIC API ROUTE - ALWAYS LAST
+// ======================================================
+
 app.use("/api", require("./routes/circularsDocuments"));
 
 // ======================================================
@@ -94,12 +153,13 @@ app.use((err, req, res, next) => {
     return next(err);
   }
 
+  const isProduction = process.env.NODE_ENV === "production";
+
   res.status(err.status || 500).json({
     success: false,
-    message:
-      process.env.NODE_ENV === "production"
-        ? "Internal server error"
-        : err.message || "Internal server error",
+    message: isProduction
+      ? "Internal server error"
+      : err.message || "Internal server error",
   });
 });
 
@@ -108,5 +168,11 @@ app.use((err, req, res, next) => {
 // ======================================================
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Census 2027 Backend running on port ${PORT}`);
+  console.log("----------------------------------------");
+  console.log("CENSUS 2027 BACKEND STARTED");
+  console.log(`Port: ${PORT}`);
+  console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+  console.log("Contact Officers route: /api/contact-officers");
+  console.log("Deployment check: /deployment-check-2027");
+  console.log("----------------------------------------");
 });
