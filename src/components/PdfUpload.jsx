@@ -91,7 +91,7 @@ export default function PdfUpload() {
       return;
     }
 
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > 25 * 1024 * 1024) {
       setError("PDF size must be 10 MB or less.");
       return;
     }
@@ -273,7 +273,7 @@ export default function PdfUpload() {
               }
               required
             />
-            <small>PDF only. Maximum file size: 10 MB.</small>
+            <small>PDF only. Maximum file size: 25 MB.</small>
           </div>
 
           {file && (
