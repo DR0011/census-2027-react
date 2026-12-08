@@ -4,6 +4,16 @@ const router = express.Router();
 const db = require("../db/db");
 
 // ==========================================
+// TEST CONTACT OFFICERS API
+// ==========================================
+router.get("/test", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Contact Officers API is working",
+  });
+});
+
+// ==========================================
 // GET ALL CONTACT OFFICERS
 // ==========================================
 router.get("/", async (req, res) => {
@@ -16,15 +26,18 @@ router.get("/", async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: rows
+      data: rows,
     });
-
   } catch (error) {
-    console.error("Fetch Contact Officers:", error);
+    console.error("Fetch Contact Officers Error:", error);
 
     res.status(500).json({
       success: false,
-      message: "Failed to fetch contact officers"
+      message: "Failed to fetch contact officers",
+      error:
+        process.env.NODE_ENV === "production"
+          ? undefined
+          : error.message,
     });
   }
 });
@@ -41,13 +54,17 @@ router.post("/", async (req, res) => {
       phone,
       whatsapp,
       email,
-      officeemail
+      officeemail,
     } = req.body;
 
-    if (!officername || !officername.trim()) {
+    if (
+      !officername ||
+      typeof officername !== "string" ||
+      !officername.trim()
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Officer name is required"
+        message: "Officer name is required",
       });
     }
 
@@ -63,27 +80,30 @@ router.post("/", async (req, res) => {
       ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         officername.trim(),
-        designation || null,
-        officedesignation || null,
-        phone || null,
-        whatsapp || null,
-        email || null,
-        officeemail || null
+        designation?.trim() || null,
+        officedesignation?.trim() || null,
+        phone?.trim() || null,
+        whatsapp?.trim() || null,
+        email?.trim() || null,
+        officeemail?.trim() || null,
       ]
     );
 
     res.status(201).json({
       success: true,
       message: "Contact officer added successfully",
-      id: result.insertId
+      id: result.insertId,
     });
-
   } catch (error) {
-    console.error("Add Contact Officer:", error);
+    console.error("Add Contact Officer Error:", error);
 
     res.status(500).json({
       success: false,
-      message: "Failed to add contact officer"
+      message: "Failed to add contact officer",
+      error:
+        process.env.NODE_ENV === "production"
+          ? undefined
+          : error.message,
     });
   }
 });
@@ -93,6 +113,15 @@ router.post("/", async (req, res) => {
 // ==========================================
 router.put("/:id", async (req, res) => {
   try {
+    const { id } = req.params;
+
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid contact officer ID",
+      });
+    }
+
     const {
       officername,
       designation,
@@ -100,13 +129,17 @@ router.put("/:id", async (req, res) => {
       phone,
       whatsapp,
       email,
-      officeemail
+      officeemail,
     } = req.body;
 
-    if (!officername || !officername.trim()) {
+    if (
+      !officername ||
+      typeof officername !== "string" ||
+      !officername.trim()
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Officer name is required"
+        message: "Officer name is required",
       });
     }
 
@@ -122,34 +155,37 @@ router.put("/:id", async (req, res) => {
       WHERE id = ?`,
       [
         officername.trim(),
-        designation || null,
-        officedesignation || null,
-        phone || null,
-        whatsapp || null,
-        email || null,
-        officeemail || null,
-        req.params.id
+        designation?.trim() || null,
+        officedesignation?.trim() || null,
+        phone?.trim() || null,
+        whatsapp?.trim() || null,
+        email?.trim() || null,
+        officeemail?.trim() || null,
+        id,
       ]
     );
 
-    if (!result.affectedRows) {
+    if (result.affectedRows === 0) {
       return res.status(404).json({
         success: false,
-        message: "Contact officer not found"
+        message: "Contact officer not found",
       });
     }
 
-    res.json({
+    res.status(200).json({
       success: true,
-      message: "Contact officer updated successfully"
+      message: "Contact officer updated successfully",
     });
-
   } catch (error) {
-    console.error("Update Contact Officer:", error);
+    console.error("Update Contact Officer Error:", error);
 
     res.status(500).json({
       success: false,
-      message: "Failed to update contact officer"
+      message: "Failed to update contact officer",
+      error:
+        process.env.NODE_ENV === "production"
+          ? undefined
+          : error.message,
     });
   }
 });
@@ -159,29 +195,41 @@ router.put("/:id", async (req, res) => {
 // ==========================================
 router.delete("/:id", async (req, res) => {
   try {
-    const [result] = await db.query(
-      "DELETE FROM contact_officers WHERE id = ?",
-      [req.params.id]
-    );
+    const { id } = req.params;
 
-    if (!result.affectedRows) {
-      return res.status(404).json({
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({
         success: false,
-        message: "Contact officer not found"
+        message: "Invalid contact officer ID",
       });
     }
 
-    res.json({
-      success: true,
-      message: "Contact officer deleted successfully"
-    });
+    const [result] = await db.query(
+      "DELETE FROM contact_officers WHERE id = ?",
+      [id]
+    );
 
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Contact officer not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Contact officer deleted successfully",
+    });
   } catch (error) {
-    console.error("Delete Contact Officer:", error);
+    console.error("Delete Contact Officer Error:", error);
 
     res.status(500).json({
       success: false,
-      message: "Failed to delete contact officer"
+      message: "Failed to delete contact officer",
+      error:
+        process.env.NODE_ENV === "production"
+          ? undefined
+          : error.message,
     });
   }
 });
