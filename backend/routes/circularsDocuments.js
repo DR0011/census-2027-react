@@ -72,7 +72,8 @@ const configs = {
     pdfFields: ["gujarati_pdf"],
   },
 
-  notification: {
+  // Section name is PLURAL so it matches GET /api/notifications
+  notifications: {
     table: "notifications",
     key: "id",
     defaultType: "Notification",
@@ -89,6 +90,11 @@ const configs = {
     ],
     pdfFields: ["notification_pdf"],
   },
+};
+
+// Old / alternative section names that should still work.
+const SECTION_ALIASES = {
+  notification: "notifications",
 };
 
 // Files are kept in memory, then sent to Cloudinary.
@@ -116,9 +122,18 @@ const upload = multer({
   },
 });
 
+function canonicalSection(section) {
+  const name = String(section || "");
+  return Object.prototype.hasOwnProperty.call(SECTION_ALIASES, name)
+    ? SECTION_ALIASES[name]
+    : name;
+}
+
 function getConfig(section) {
-  return Object.prototype.hasOwnProperty.call(configs, section)
-    ? configs[section]
+  const name = canonicalSection(section);
+
+  return Object.prototype.hasOwnProperty.call(configs, name)
+    ? configs[name]
     : null;
 }
 
@@ -335,8 +350,12 @@ function validatePdfSignatures(req) {
 function validate(section, data) {
   if (!data.document_no) return "Document number is required.";
 
-  const dateField = section === "notification" ? "notification_date" : "circular_date";
-  if (!data[dateField]) return section === "notification" ? "Notification date is required." : "Date is required.";
+  const isNotification = canonicalSection(section) === "notifications";
+  const dateField = isNotification ? "notification_date" : "circular_date";
+
+  if (!data[dateField]) {
+    return isNotification ? "Notification date is required." : "Date is required.";
+  }
   if (!isValidDate(data[dateField])) return "Enter a valid date.";
 
   return null;
@@ -346,7 +365,9 @@ function uploadedPath(file) {
   return file?.cloudUrl || null;
 }
 
-function normalizeBody(section, body = {}, files = {}) {
+function normalizeBody(sectionName, body = {}, files = {}) {
+  const section = canonicalSection(sectionName);
+
   const circularDate = parseDate(
     body.circular_date ??
       body.circularDate ??
@@ -397,17 +418,21 @@ function normalizeBody(section, body = {}, files = {}) {
     };
   }
 
-  if (section === "notification") {
+  if (section === "notifications") {
     return {
       document_no: normalizeText(body.document_no ?? body.documentNo),
       reference_no: normalizeText(body.reference_no ?? body.referenceNo),
-      notification_date: parseDate(body.notification_date ?? body.notificationDate ?? body.date),
+      notification_date: parseDate(
+        body.notification_date ?? body.notificationDate ?? body.date
+      ),
       description_en: normalizeText(body.description_en ?? body.descriptionEn),
       description_gu: normalizeText(body.description_gu ?? body.descriptionGu),
       notification_pdf:
         uploadedPath(files.notification_pdf_file) ??
         normalizeText(body.notification_pdf ?? body.notificationPdf),
-      notification_type: normalizeText(body.notification_type ?? body.notificationType) || "Notification",
+      notification_type:
+        normalizeText(body.notification_type ?? body.notificationType) ||
+        "Notification",
     };
   }
 
@@ -455,7 +480,8 @@ function normalizeBody(section, body = {}, files = {}) {
   };
 }
 
-function mapRecord(section, row, key = "id") {
+function mapRecord(sectionName, row, key = "id") {
+  const section = canonicalSection(sectionName);
   const recordId = getRowId(row, key);
 
   if (section === "circulars") {
@@ -484,9 +510,9 @@ function mapRecord(section, row, key = "id") {
     };
   }
 
-  if (section === "notification") {
+  if (section === "notifications") {
     return {
-      id: row.id,
+      id: recordId,
       document_no: row.document_no ?? "",
       reference_no: row.reference_no ?? "",
       notification_date: row.notification_date,
@@ -529,6 +555,7 @@ function sendServerError(res, message) {
  * Upload fields:
  * ORGI: english_pdf, hindi_pdf
  * DCO:  gujarati_pdf_file
+ * Notifications: notification_pdf_file
  */
 const uploadFields = upload.fields([
   { name: "english_pdf", maxCount: 1 },
@@ -570,7 +597,7 @@ router.get("/:section/pdf/:filename", async (req, res) => {
   }
 });
 
-// GET /api/circulars and GET /api/documents
+// GET /api/circulars, GET /api/documents and GET /api/notifications
 router.get("/:section", async (req, res) => {
   const { section } = req.params;
   const config = getConfig(section);
@@ -598,10 +625,20 @@ router.get("/:section", async (req, res) => {
 
 // Notification PDF routes must be registered before the generic /:section/:id route.
 router.get("/notifications/:id/view", async (req, res) => {
-  if (!validateId(req.params.id)) return res.status(400).json({ message: "Invalid notification ID." });
+  if (!validateId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid notification ID." });
+  }
+
   try {
-    const [rows] = await db.execute("SELECT notification_pdf FROM notifications WHERE id = ?", [Number(req.params.id)]);
-    if (!rows.length || !rows[0].notification_pdf) return res.status(404).json({ message: "Notification PDF not found." });
+    const [rows] = await db.execute(
+      "SELECT notification_pdf FROM notifications WHERE id = ?",
+      [Number(req.params.id)]
+    );
+
+    if (!rows.length || !rows[0].notification_pdf) {
+      return res.status(404).json({ message: "Notification PDF not found." });
+    }
+
     return res.redirect(rows[0].notification_pdf);
   } catch (error) {
     console.error("Notification PDF view error:", error);
@@ -610,11 +647,25 @@ router.get("/notifications/:id/view", async (req, res) => {
 });
 
 router.get("/notifications/:id/download", async (req, res) => {
-  if (!validateId(req.params.id)) return res.status(400).json({ message: "Invalid notification ID." });
+  if (!validateId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid notification ID." });
+  }
+
   try {
-    const [rows] = await db.execute("SELECT notification_pdf FROM notifications WHERE id = ?", [Number(req.params.id)]);
-    if (!rows.length || !rows[0].notification_pdf) return res.status(404).json({ message: "Notification PDF not found." });
-    const url = String(rows[0].notification_pdf).replace("/upload/", "/upload/fl_attachment/");
+    const [rows] = await db.execute(
+      "SELECT notification_pdf FROM notifications WHERE id = ?",
+      [Number(req.params.id)]
+    );
+
+    if (!rows.length || !rows[0].notification_pdf) {
+      return res.status(404).json({ message: "Notification PDF not found." });
+    }
+
+    const url = String(rows[0].notification_pdf).replace(
+      "/upload/",
+      "/upload/fl_attachment/"
+    );
+
     return res.redirect(url);
   } catch (error) {
     console.error("Notification PDF download error:", error);
@@ -622,7 +673,7 @@ router.get("/notifications/:id/download", async (req, res) => {
   }
 });
 
-// GET /api/circulars/:id and GET /api/documents/:id
+// GET /api/:section/:id
 router.get("/:section/:id", async (req, res) => {
   const { section, id } = req.params;
   const config = getConfig(section);
@@ -654,7 +705,7 @@ router.get("/:section/:id", async (req, res) => {
   }
 });
 
-// POST /api/circulars and POST /api/documents
+// POST /api/:section
 router.post("/:section", uploadFields, async (req, res) => {
   const { section } = req.params;
   const config = getConfig(section);
@@ -664,6 +715,8 @@ router.post("/:section", uploadFields, async (req, res) => {
     return res.status(404).json({ message: "Section not found." });
   }
 
+  const sectionName = canonicalSection(section);
+
   try {
     const signatureError = validatePdfSignatures(req);
 
@@ -672,7 +725,10 @@ router.post("/:section", uploadFields, async (req, res) => {
     }
 
     // Validate the text fields before uploading anything to Cloudinary.
-    const validationError = validate(section, normalizeBody(section, req.body, {}));
+    const validationError = validate(
+      sectionName,
+      normalizeBody(sectionName, req.body, {})
+    );
 
     if (validationError) {
       return res.status(400).json({ message: validationError });
@@ -689,7 +745,7 @@ router.post("/:section", uploadFields, async (req, res) => {
       await attachCloudUrls(req);
     }
 
-    const data = normalizeBody(section, req.body, {
+    const data = normalizeBody(sectionName, req.body, {
       english_pdf: files.english_pdf?.[0],
       hindi_pdf: files.hindi_pdf?.[0],
       gujarati_pdf_file: files.gujarati_pdf_file?.[0],
@@ -710,7 +766,7 @@ router.post("/:section", uploadFields, async (req, res) => {
       const nextSrNo = Number(serialRow.nextSrNo);
       columns = ["sr_no", ...config.fields];
       values = [nextSrNo, ...config.fields.map((field) => data[field])];
-      recordKey = section === "circulars" ? null : nextSrNo;
+      recordKey = sectionName === "circulars" ? null : nextSrNo;
     }
 
     const columnNames = columns.map((field) => `\`${field}\``).join(", ");
@@ -721,7 +777,9 @@ router.post("/:section", uploadFields, async (req, res) => {
       values
     );
 
-    if (config.noSerialColumn || section === "circulars") recordKey = result.insertId;
+    if (config.noSerialColumn || sectionName === "circulars") {
+      recordKey = result.insertId;
+    }
 
     const [rows] = await db.execute(
       `SELECT *
@@ -734,7 +792,7 @@ router.post("/:section", uploadFields, async (req, res) => {
       message: "Record added successfully.",
       id: recordKey,
       record: rows.length
-        ? mapRecord(section, rows[0], config.key)
+        ? mapRecord(sectionName, rows[0], config.key)
         : null,
     });
   } catch (error) {
@@ -755,7 +813,7 @@ router.post("/:section", uploadFields, async (req, res) => {
   }
 });
 
-// PUT /api/circulars/:id and PUT /api/documents/:id
+// PUT /api/:section/:id
 router.put("/:section/:id", uploadFields, async (req, res) => {
   const { section, id } = req.params;
   const config = getConfig(section);
@@ -763,6 +821,8 @@ router.put("/:section/:id", uploadFields, async (req, res) => {
   if (!config) {
     return res.status(404).json({ message: "Section not found." });
   }
+
+  const sectionName = canonicalSection(section);
 
   if (!validateId(id)) {
     return res.status(400).json({
@@ -792,7 +852,10 @@ router.put("/:section/:id", uploadFields, async (req, res) => {
     const files = req.files || {};
 
     // Validate the text fields before uploading anything to Cloudinary.
-    const validationError = validate(section, normalizeBody(section, req.body, {}));
+    const validationError = validate(
+      sectionName,
+      normalizeBody(sectionName, req.body, {})
+    );
 
     if (validationError) {
       return res.status(400).json({ message: validationError });
@@ -809,7 +872,7 @@ router.put("/:section/:id", uploadFields, async (req, res) => {
       await attachCloudUrls(req);
     }
 
-    const data = normalizeBody(section, req.body, {
+    const data = normalizeBody(sectionName, req.body, {
       english_pdf: files.english_pdf?.[0],
       hindi_pdf: files.hindi_pdf?.[0],
       gujarati_pdf_file: files.gujarati_pdf_file?.[0],
@@ -866,7 +929,7 @@ router.put("/:section/:id", uploadFields, async (req, res) => {
   }
 });
 
-// DELETE /api/circulars/:id and DELETE /api/documents/:id
+// DELETE /api/:section/:id
 router.delete("/:section/:id", async (req, res) => {
   const { section, id } = req.params;
   const config = getConfig(section);

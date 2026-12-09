@@ -183,7 +183,7 @@ const SECTIONS = {
     validate: () => "",
   },
 
-  notification: {
+  notifications: {
     tabLabel: "Notifications",
     listTitle: "Notification Documents",
     singular: "Notification",
