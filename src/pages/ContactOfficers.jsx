@@ -22,9 +22,18 @@ import "./ContactOfficers.css";
 // API CONFIGURATION
 // ==========================================
 
-const API_URL = `${
+
+// ==========================================
+// API CONFIGURATION
+// ==========================================
+
+const API_BASE = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
-}/contact-officers`;
+).replace(/\/+$/, "");
+
+// Same API format as Administrative Units
+const API = `${API_BASE}/contact-officers`;
+
 // ==========================================
 // EMPTY FORM
 // ==========================================
