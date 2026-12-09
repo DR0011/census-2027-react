@@ -16,31 +16,31 @@ router.get("/test", (req, res) => {
 // ==========================================
 // GET ALL CONTACT OFFICERS
 // ==========================================
+
 router.get("/", async (req, res) => {
   try {
-    const [rows] = await db.query(`
-      SELECT *
-      FROM contact_officers
-      ORDER BY id DESC
-    `);
+    const [rows] = await db.query(
+      "SELECT * FROM contact_officers ORDER BY id DESC"
+    );
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
+      count: rows.length,
       data: rows,
     });
   } catch (error) {
-    console.error("Fetch Contact Officers Error:", error);
+    console.error("CONTACT OFFICERS DATABASE ERROR:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to fetch contact officers",
-      error:
-        process.env.NODE_ENV === "production"
-          ? undefined
-          : error.message,
+      error: error.message,
+      code: error.code,
+      errno: error.errno,
     });
   }
 });
+
 
 // ==========================================
 // ADD CONTACT OFFICER
