@@ -34,11 +34,13 @@ app.use(
 );
 
 app.use(compression());
+
 app.use(express.json({ limit: "10mb" }));
+
 app.use(express.urlencoded({ extended: true }));
 
 // ======================================================
-// HEALTH CHECK
+// ROOT HEALTH CHECK
 // ======================================================
 
 app.get("/", (req, res) => {
@@ -46,6 +48,18 @@ app.get("/", (req, res) => {
     success: true,
     message: "Census 2027 Backend API is running",
     environment: process.env.NODE_ENV || "development",
+  });
+});
+
+// ======================================================
+// API HEALTH CHECK
+// ======================================================
+
+app.get("/api", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Census 2027 API is running",
+    timestamp: new Date().toISOString(),
   });
 });
 
@@ -102,26 +116,49 @@ app.get("/api/contact-officers-debug", (req, res) => {
 // ROUTES
 // ======================================================
 
+// Authentication
 app.use("/api/auth", require("./routes/auth"));
 
+// Users
 app.use("/api/users", require("./routes/users"));
 
+// Administrative Units
 app.use(
   "/api/administrative-units",
   require("./routes/administrativeUnits")
 );
 
-// Contact Officers route MUST be before generic /api route
+// ======================================================
+// CONTACT OFFICERS
+// Keep this route unchanged
+// ======================================================
+
 app.use(
   "/api/contact-officers",
   require("./routes/contactOfficerRoutes")
 );
 
+// ======================================================
+// CIRCULARS
+// ======================================================
+
 app.use("/api/circulars", require("./routes/circulars"));
+
+// ======================================================
+// DOCUMENTS
+// ======================================================
 
 app.use("/api/documents", require("./routes/documents"));
 
+// ======================================================
+// PDF UPLOAD
+// ======================================================
+
 app.use("/api/pdfs", require("./routes/pdfUpload.routes"));
+
+// ======================================================
+// PASSWORD RESET
+// ======================================================
 
 app.use("/api/password-reset", require("./routes/passwordReset"));
 
@@ -172,6 +209,7 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("CENSUS 2027 BACKEND STARTED");
   console.log(`Port: ${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+  console.log("API Health Check: /api");
   console.log("Contact Officers route: /api/contact-officers");
   console.log("Deployment check: /deployment-check-2027");
   console.log("----------------------------------------");
