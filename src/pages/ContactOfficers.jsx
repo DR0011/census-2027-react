@@ -22,17 +22,29 @@ import "./ContactOfficers.css";
 // API CONFIGURATION
 // ==========================================
 
-const API_BASE = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000"
-).replace(/\/+$/, "");
+
+// ==========================================
+// API CONFIGURATION - FIXED
+// ==========================================
+
+const RAW_API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+// Remove trailing slash and trailing /api
+const API_BASE = RAW_API_URL
+  .trim()
+  .replace(/\/+$/, "")
+  .replace(/\/api$/i, "");
 
 const API = `${API_BASE}/api/contact-officers`;
 
 console.log("======================================");
 console.log("CONTACT OFFICERS API CONFIGURATION");
-console.log("API BASE URL:", API_BASE);
-console.log("API ENDPOINT:", API);
+console.log("RAW API URL:", RAW_API_URL);
+console.log("FINAL API BASE URL:", API_BASE);
+console.log("FINAL API ENDPOINT:", API);
 console.log("======================================");
+
 
 // ==========================================
 // EMPTY FORM
