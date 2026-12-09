@@ -28,6 +28,12 @@ const API_BASE = (
 
 const API = `${API_BASE}/api/contact-officers`;
 
+console.log("======================================");
+console.log("CONTACT OFFICERS API CONFIGURATION");
+console.log("API BASE URL:", API_BASE);
+console.log("API ENDPOINT:", API);
+console.log("======================================");
+
 // ==========================================
 // EMPTY FORM
 // ==========================================
@@ -48,21 +54,13 @@ const emptyForm = {
 
 function ContactOfficers() {
   const [officers, setOfficers] = useState([]);
-
   const [form, setForm] = useState(emptyForm);
-
   const [search, setSearch] = useState("");
-
   const [editingId, setEditingId] = useState(null);
-
   const [showForm, setShowForm] = useState(false);
-
   const [loading, setLoading] = useState(true);
-
   const [saving, setSaving] = useState(false);
-
   const [deletingId, setDeletingId] = useState(null);
-
   const [error, setError] = useState("");
 
   // ==========================================
@@ -71,6 +69,9 @@ function ContactOfficers() {
 
   const getHeaders = useCallback(() => {
     const token = localStorage.getItem("census_token");
+
+    console.log("[CONTACT API] Authentication:");
+    console.log("Token available:", Boolean(token));
 
     return {
       "Content-Type": "application/json",
@@ -81,40 +82,91 @@ function ContactOfficers() {
   }, []);
 
   // ==========================================
-  // FETCH OFFICERS
+  // API RESPONSE HANDLER
+  // ==========================================
+
+  const handleApiResponse = async (response) => {
+    console.log("[CONTACT API] HTTP STATUS:", response.status);
+    console.log("[CONTACT API] HTTP OK:", response.ok);
+
+    const text = await response.text();
+
+    let result;
+
+    try {
+      result = text ? JSON.parse(text) : {};
+    } catch (parseError) {
+      console.error("[CONTACT API] Invalid JSON response:", text);
+      throw new Error("Server returned an invalid JSON response");
+    }
+
+    console.log("[CONTACT API] RESPONSE DATA:", result);
+
+    if (!response.ok) {
+      throw new Error(
+        result.message ||
+        result.error ||
+        `API request failed with status ${response.status}`
+      );
+    }
+
+    return result;
+  };
+
+  // ==========================================
+  // FETCH OFFICERS - GET API
   // ==========================================
 
   const fetchOfficers = useCallback(async () => {
+    console.group("[CONTACT API] GET OFFICERS");
+
+    console.log("Request URL:", API);
+    console.log("Method: GET");
+
     try {
       setLoading(true);
       setError("");
 
-      const response = await fetch(API, {
-        method: "GET",
-        headers: getHeaders()
+      const headers = getHeaders();
+
+      console.log("Request Headers:", {
+        ...headers,
+        Authorization: headers.Authorization
+          ? "Bearer [HIDDEN]"
+          : "Not available"
       });
 
-      const result = await response.json();
+      const response = await fetch(API, {
+        method: "GET",
+        headers
+      });
 
-      if (!response.ok) {
-        throw new Error(
-          result.message || "Failed to load contact officers"
-        );
-      }
+      const result = await handleApiResponse(response);
 
-      setOfficers(result.data || []);
+      const data = Array.isArray(result.data)
+        ? result.data
+        : [];
+
+      console.log("Total officers received:", data.length);
+      console.table(data);
+
+      setOfficers(data);
 
     } catch (err) {
-      console.error("Fetch officers:", err);
+      console.error("[CONTACT API] GET ERROR:", err);
+      console.error("Error message:", err.message);
 
       setError(err.message || "Failed to load contact officers");
+      setOfficers([]);
 
     } finally {
       setLoading(false);
+      console.groupEnd();
     }
   }, [getHeaders]);
 
   useEffect(() => {
+    console.log("[CONTACT API] Component mounted");
     fetchOfficers();
   }, [fetchOfficers]);
 
@@ -136,6 +188,8 @@ function ContactOfficers() {
   // ==========================================
 
   const openAddForm = () => {
+    console.log("[CONTACT] Opening Add Officer form");
+
     setForm(emptyForm);
     setEditingId(null);
     setShowForm(true);
@@ -146,6 +200,8 @@ function ContactOfficers() {
   // ==========================================
 
   const closeForm = () => {
+    console.log("[CONTACT] Closing officer form");
+
     setForm(emptyForm);
     setEditingId(null);
     setShowForm(false);
@@ -156,6 +212,8 @@ function ContactOfficers() {
   // ==========================================
 
   const validateForm = () => {
+    console.log("[CONTACT] Validating officer form");
+
     if (!form.officername.trim()) {
       alert("Please enter officer name");
       return false;
@@ -168,10 +226,7 @@ function ContactOfficers() {
       return false;
     }
 
-    if (
-      form.whatsapp &&
-      !phoneRegex.test(form.whatsapp)
-    ) {
+    if (form.whatsapp && !phoneRegex.test(form.whatsapp)) {
       alert("WhatsApp number must contain exactly 10 digits");
       return false;
     }
@@ -183,25 +238,30 @@ function ContactOfficers() {
       return false;
     }
 
-    if (
-      form.officeemail &&
-      !emailRegex.test(form.officeemail)
-    ) {
+    if (form.officeemail && !emailRegex.test(form.officeemail)) {
       alert("Please enter a valid office email");
       return false;
     }
+
+    console.log("[CONTACT] Validation successful");
 
     return true;
   };
 
   // ==========================================
-  // SAVE / UPDATE OFFICER
+  // SAVE / UPDATE OFFICER - POST / PUT
   // ==========================================
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!validateForm()) return;
+    console.group("[CONTACT API] SAVE / UPDATE OFFICER");
+
+    if (!validateForm()) {
+      console.warn("[CONTACT] Validation failed");
+      console.groupEnd();
+      return;
+    }
 
     try {
       setSaving(true);
@@ -212,30 +272,34 @@ function ContactOfficers() {
         ? `${API}/${editingId}`
         : API;
 
+      const payload = {
+        officername: form.officername.trim(),
+        designation: form.designation.trim(),
+        officedesignation: form.officedesignation.trim(),
+        phone: form.phone.trim(),
+        whatsapp: form.whatsapp.trim(),
+        email: form.email.trim(),
+        officeemail: form.officeemail.trim()
+      };
+
+      console.log("Request URL:", url);
+      console.log("Request Method:", isEditing ? "PUT" : "POST");
+      console.log("Officer ID:", editingId || "New Officer");
+      console.log("Request Payload:", payload);
+
+      const headers = getHeaders();
+
+      console.log("Sending API request...");
+
       const response = await fetch(url, {
         method: isEditing ? "PUT" : "POST",
-
-        headers: getHeaders(),
-
-        body: JSON.stringify({
-          ...form,
-          officername: form.officername.trim(),
-          designation: form.designation.trim(),
-          officedesignation: form.officedesignation.trim(),
-          phone: form.phone.trim(),
-          whatsapp: form.whatsapp.trim(),
-          email: form.email.trim(),
-          officeemail: form.officeemail.trim()
-        })
+        headers,
+        body: JSON.stringify(payload)
       });
 
-      const result = await response.json();
+      const result = await handleApiResponse(response);
 
-      if (!response.ok) {
-        throw new Error(
-          result.message || "Failed to save officer"
-        );
-      }
+      console.log("[CONTACT API] SAVE SUCCESS:", result);
 
       alert(
         isEditing
@@ -248,12 +312,14 @@ function ContactOfficers() {
       await fetchOfficers();
 
     } catch (err) {
-      console.error("Save officer:", err);
+      console.error("[CONTACT API] SAVE ERROR:", err);
+      console.error("Error message:", err.message);
 
       alert(err.message || "Something went wrong");
 
     } finally {
       setSaving(false);
+      console.groupEnd();
     }
   };
 
@@ -262,6 +328,11 @@ function ContactOfficers() {
   // ==========================================
 
   const handleEdit = (officer) => {
+    console.group("[CONTACT] EDIT OFFICER");
+
+    console.log("Selected Officer:", officer);
+    console.log("Officer ID:", officer.id);
+
     setForm({
       officername: officer.officername || "",
       designation: officer.designation || "",
@@ -275,6 +346,10 @@ function ContactOfficers() {
     setEditingId(officer.id);
     setShowForm(true);
 
+    console.log("Edit form populated successfully");
+
+    console.groupEnd();
+
     window.scrollTo({
       top: 0,
       behavior: "smooth"
@@ -282,15 +357,25 @@ function ContactOfficers() {
   };
 
   // ==========================================
-  // DELETE OFFICER
+  // DELETE OFFICER - DELETE API
   // ==========================================
 
   const handleDelete = async (id) => {
+    console.group("[CONTACT API] DELETE OFFICER");
+
+    console.log("Officer ID:", id);
+    console.log("Request URL:", `${API}/${id}`);
+    console.log("Request Method: DELETE");
+
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this contact officer?"
     );
 
-    if (!confirmDelete) return;
+    if (!confirmDelete) {
+      console.log("Delete cancelled by user");
+      console.groupEnd();
+      return;
+    }
 
     try {
       setDeletingId(id);
@@ -300,25 +385,23 @@ function ContactOfficers() {
         headers: getHeaders()
       });
 
-      const result = await response.json();
+      const result = await handleApiResponse(response);
 
-      if (!response.ok) {
-        throw new Error(
-          result.message || "Failed to delete officer"
-        );
-      }
+      console.log("[CONTACT API] DELETE SUCCESS:", result);
 
       alert("Officer deleted successfully");
 
       await fetchOfficers();
 
     } catch (err) {
-      console.error("Delete officer:", err);
+      console.error("[CONTACT API] DELETE ERROR:", err);
+      console.error("Error message:", err.message);
 
       alert(err.message || "Delete failed");
 
     } finally {
       setDeletingId(null);
+      console.groupEnd();
     }
   };
 
@@ -355,20 +438,15 @@ function ContactOfficers() {
   return (
     <div className="contact-page">
 
-      {/* PAGE HEADER */}
-
       <div className="contact-header">
-
         <div>
           <h2>Contact Officers</h2>
-
           <p>
             Contact details of Census Department Officers
           </p>
         </div>
 
         <div className="contact-header-actions">
-
           <button
             type="button"
             className="refresh-contact-btn"
@@ -387,9 +465,7 @@ function ContactOfficers() {
             <FaPlus />
             Add Officer
           </button>
-
         </div>
-
       </div>
 
       {/* ADD / EDIT FORM */}
@@ -399,9 +475,7 @@ function ContactOfficers() {
           className="contact-form"
           onSubmit={handleSubmit}
         >
-
           <div className="form-heading">
-
             <div>
               <h3>
                 {editingId
@@ -422,14 +496,12 @@ function ContactOfficers() {
             >
               <FaTimes />
             </button>
-
           </div>
 
           <div className="contact-form-grid">
 
             <div className="contact-field">
               <label>Officer Name *</label>
-
               <input
                 type="text"
                 name="officername"
@@ -443,7 +515,6 @@ function ContactOfficers() {
 
             <div className="contact-field">
               <label>Designation</label>
-
               <input
                 type="text"
                 name="designation"
@@ -456,7 +527,6 @@ function ContactOfficers() {
 
             <div className="contact-field">
               <label>Office Designation</label>
-
               <input
                 type="text"
                 name="officedesignation"
@@ -469,7 +539,6 @@ function ContactOfficers() {
 
             <div className="contact-field">
               <label>Phone Number</label>
-
               <input
                 type="tel"
                 name="phone"
@@ -482,7 +551,6 @@ function ContactOfficers() {
 
             <div className="contact-field">
               <label>WhatsApp Number</label>
-
               <input
                 type="tel"
                 name="whatsapp"
@@ -495,7 +563,6 @@ function ContactOfficers() {
 
             <div className="contact-field">
               <label>Email</label>
-
               <input
                 type="email"
                 name="email"
@@ -508,7 +575,6 @@ function ContactOfficers() {
 
             <div className="contact-field">
               <label>Office Email</label>
-
               <input
                 type="email"
                 name="officeemail"
@@ -522,14 +588,12 @@ function ContactOfficers() {
           </div>
 
           <div className="contact-form-actions">
-
             <button
               type="submit"
               className="add-contact-btn"
               disabled={saving}
             >
               <FaSave />
-
               {saving
                 ? "Saving..."
                 : editingId
@@ -545,16 +609,13 @@ function ContactOfficers() {
             >
               Cancel
             </button>
-
           </div>
-
         </form>
       )}
 
       {/* SEARCH */}
 
       <div className="contact-search">
-
         <FaSearch />
 
         <input
@@ -574,7 +635,6 @@ function ContactOfficers() {
             <FaTimes />
           </button>
         )}
-
       </div>
 
       {/* TOTAL COUNT */}
@@ -601,26 +661,20 @@ function ContactOfficers() {
         </div>
       )}
 
-      {/* LOADING */}
+      {/* LOADING / OFFICER CARDS */}
 
       {loading ? (
         <div className="contact-loading">
           Loading contact officers...
         </div>
       ) : (
-
-        /* OFFICER CARDS */
-
         <div className="officer-grid">
 
           {filteredOfficers.map((officer) => (
-
             <div
               className="officer-card"
               key={officer.id}
             >
-
-              {/* CARD HEADER */}
 
               <div className="officer-card-header">
 
@@ -629,13 +683,10 @@ function ContactOfficers() {
                 </div>
 
                 <div className="officer-title">
-
                   <h3>{officer.officername}</h3>
-
                   <p>
                     {officer.designation || "Officer"}
                   </p>
-
                 </div>
 
                 <div className="officer-actions">
@@ -658,23 +709,15 @@ function ContactOfficers() {
                   </button>
 
                 </div>
-
               </div>
 
-              {/* OFFICE DETAILS */}
-
               <div className="officer-office">
-
                 <FaBuilding />
-
                 <span>
                   {officer.officedesignation ||
                     "Office not specified"}
                 </span>
-
               </div>
-
-              {/* CONTACT DETAILS */}
 
               <div className="officer-details">
 
@@ -731,13 +774,10 @@ function ContactOfficers() {
                   )}
 
               </div>
-
             </div>
-
           ))}
 
         </div>
-
       )}
 
       {/* EMPTY STATE */}
@@ -745,11 +785,8 @@ function ContactOfficers() {
       {!loading &&
         !error &&
         filteredOfficers.length === 0 && (
-
           <div className="no-officers">
-
             <FaUserTie />
-
             <h3>No Contact Officers Found</h3>
 
             <p>
@@ -767,9 +804,7 @@ function ContactOfficers() {
                 Add Officer
               </button>
             )}
-
           </div>
-
         )}
 
     </div>
