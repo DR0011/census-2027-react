@@ -22,12 +22,9 @@ import "./ContactOfficers.css";
 // API CONFIGURATION
 // ==========================================
 
-const API_BASE = (
+const API_URL = `${
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
-).replace(/\/+$/, "");
-
-// Correct URL - do not add /api again
-const API = `${API_BASE}/contact-officers`;
+}/contact-officers`;
 // ==========================================
 // EMPTY FORM
 // ==========================================
