@@ -182,6 +182,58 @@ const SECTIONS = {
     },
     validate: () => "",
   },
+
+  notification: {
+    tabLabel: "Notifications",
+    listTitle: "Notification Documents",
+    singular: "Notification",
+    endpoint: `${API_BASE}/notifications`,
+    typeField: "notification_type",
+    defaultType: "Notification",
+    typeBadge: "Notification",
+    emptyForm: {
+      document_no: "",
+      reference_no: "",
+      notification_date: "",
+      description_en: "",
+      description_gu: "",
+      notification_type: "Notification",
+      notification_pdf: "",
+    },
+    keepFields: ["notification_pdf"],
+    fields: [
+      { name: "document_no", label: "Document No.", required: true },
+      { name: "reference_no", label: "Reference No." },
+      { name: "notification_date", label: "Notification Date", type: "date", required: true },
+      { name: "description_en", label: "Description (English)", type: "textarea", rows: 3 },
+      { name: "description_gu", label: "Description (Gujarati)", type: "textarea", rows: 3 },
+      { name: "notification_type", label: "Notification Type" },
+    ],
+    uploads: [
+      { key: "notification_pdf_file", label: "Notification PDF", linkField: "notification_pdf" },
+    ],
+    columns: [
+      { label: "Sr. No.", kind: "sr" },
+      { label: "Document No.", field: "document_no" },
+      { label: "Reference No.", field: "reference_no" },
+      { label: "Date", kind: "date", field: "notification_date" },
+      { label: "Description (English)", kind: "desc", field: "description_en" },
+      { label: "Description (Gujarati)", kind: "desc", field: "description_gu" },
+      { label: "Type", field: "notification_type" },
+      { label: "PDF", kind: "notificationPdf", field: "notification_pdf" },
+    ],
+    searchFields: ["document_no", "reference_no", "description_en", "description_gu", "notification_type"],
+    aliases: {
+      document_no: ["document_no", "documentNo"],
+      reference_no: ["reference_no", "referenceNo"],
+      notification_date: ["notification_date", "notificationDate"],
+      description_en: ["description_en", "descriptionEn"],
+      description_gu: ["description_gu", "descriptionGu"],
+      notification_pdf: ["notification_pdf", "notificationPdf"],
+      notification_type: ["notification_type", "notificationType"],
+    },
+    validate: () => "",
+  },
 };
 
 const RECORD_LIST_KEYS = ["records", "rows", "circulars", "documents"];
@@ -261,6 +313,12 @@ function pick(record, keys, fallback = "") {
 
 function toInputDate(value) {
   if (!value) return "";
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const year = value.getUTCFullYear();
+    const month = String(value.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(value.getUTCDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
   const text = String(value).trim();
 
   const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -310,6 +368,9 @@ function normalizeRecord(record, config) {
   }
 
   out.circular_date = toInputDate(out.circular_date);
+  if (out.notification_date) {
+    out.notification_date = toInputDate(out.notification_date);
+  }
   for (const { linkField } of config.uploads) {
     out[linkField] = cleanPdfValue(out[linkField]);
   }
@@ -403,6 +464,25 @@ const PdfButton = memo(function PdfButton({ value, label = "View PDF", onOpen })
   );
 });
 
+const NotificationPdfActions = memo(function NotificationPdfActions({ record, onOpen }) {
+  if (!record.notification_pdf) return "-";
+  return (
+    <div className="cd-pdf-actions">
+      <button type="button" className="cd-link-btn" onClick={() => onOpen(record.notification_pdf)}>
+        View
+      </button>
+      <a
+        className="cd-link-btn"
+        href={`${API_BASE}/notifications/${encodeURIComponent(record.id)}/download`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Download
+      </a>
+    </div>
+  );
+});
+
 function renderCell(column, record, index, onOpen, config) {
   const value = record[column.field];
 
@@ -413,6 +493,8 @@ function renderCell(column, record, index, onOpen, config) {
       return displayDate(value);
     case "pdf":
       return <PdfButton value={value} onOpen={onOpen} />;
+    case "notificationPdf":
+      return <NotificationPdfActions record={record} onOpen={onOpen} />;
     case "type":
       return typeLabel(value, config.defaultType);
     case "desc":
@@ -684,7 +766,7 @@ const RecordModal = memo(function RecordModal({
 
 export default function CircularsDocuments() {
   const [section, setSection] = useState("orgi");
-  const [data, setData] = useState({ orgi: [], dco: [] });
+  const [data, setData] = useState({ orgi: [], dco: [], notification: [] });
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -703,7 +785,7 @@ export default function CircularsDocuments() {
 
   const config = SECTIONS[section];
   const isOrgi = section === "orgi";
-  const records = data[section];
+  const records = data[section] || [];
 
   /* ---- loading (aborts stale requests when switching tabs) ---- */
 
@@ -902,7 +984,7 @@ export default function CircularsDocuments() {
       <div className="cd-page-header">
         <div>
           <h1>Census 2027 - Circulars &amp; Documents</h1>
-          <p>Manage ORGI circulars and DCO Gujarati documents.</p>
+          <p>Manage ORGI circulars, DCO Gujarati documents and notifications.</p>
         </div>
 
         <button
@@ -958,7 +1040,9 @@ export default function CircularsDocuments() {
       <section className="cd-panel cd-records-panel">
         <div className="cd-panel-header cd-records-heading">
           <div>
-            <h2>{isOrgi ? "ORGI Circular List" : "DCO Circular List"}</h2>
+            <h2>
+            {section === "orgi" ? "ORGI Circular List" : section === "dco" ? "DCO Circular List" : "Notification List"}
+          </h2>
             <p className="cd-record-count">{filteredRecords.length} record(s)</p>
           </div>
 

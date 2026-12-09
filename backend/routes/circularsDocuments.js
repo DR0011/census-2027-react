@@ -71,6 +71,24 @@ const configs = {
     ],
     pdfFields: ["gujarati_pdf"],
   },
+
+  notification: {
+    table: "notifications",
+    key: "id",
+    defaultType: "Notification",
+    noSerialColumn: true,
+    dateField: "notification_date",
+    fields: [
+      "document_no",
+      "reference_no",
+      "notification_date",
+      "description_en",
+      "description_gu",
+      "notification_pdf",
+      "notification_type",
+    ],
+    pdfFields: ["notification_pdf"],
+  },
 };
 
 // Files are kept in memory, then sent to Cloudinary.
@@ -314,18 +332,12 @@ function validatePdfSignatures(req) {
   return null;
 }
 
-function validate(data) {
-  if (!data.document_no) {
-    return "Document number is required.";
-  }
+function validate(section, data) {
+  if (!data.document_no) return "Document number is required.";
 
-  if (!data.circular_date) {
-    return "Date is required.";
-  }
-
-  if (!isValidDate(data.circular_date)) {
-    return "Enter a valid date.";
-  }
+  const dateField = section === "notification" ? "notification_date" : "circular_date";
+  if (!data[dateField]) return section === "notification" ? "Notification date is required." : "Date is required.";
+  if (!isValidDate(data[dateField])) return "Enter a valid date.";
 
   return null;
 }
@@ -382,6 +394,20 @@ function normalizeBody(section, body = {}, files = {}) {
           body.type,
         TYPE_ORGI
       ),
+    };
+  }
+
+  if (section === "notification") {
+    return {
+      document_no: normalizeText(body.document_no ?? body.documentNo),
+      reference_no: normalizeText(body.reference_no ?? body.referenceNo),
+      notification_date: parseDate(body.notification_date ?? body.notificationDate ?? body.date),
+      description_en: normalizeText(body.description_en ?? body.descriptionEn),
+      description_gu: normalizeText(body.description_gu ?? body.descriptionGu),
+      notification_pdf:
+        uploadedPath(files.notification_pdf_file) ??
+        normalizeText(body.notification_pdf ?? body.notificationPdf),
+      notification_type: normalizeText(body.notification_type ?? body.notificationType) || "Notification",
     };
   }
 
@@ -458,6 +484,21 @@ function mapRecord(section, row, key = "id") {
     };
   }
 
+  if (section === "notification") {
+    return {
+      id: row.id,
+      document_no: row.document_no ?? "",
+      reference_no: row.reference_no ?? "",
+      notification_date: row.notification_date,
+      description_en: row.description_en ?? "",
+      description_gu: row.description_gu ?? "",
+      notification_pdf: row.notification_pdf ?? "",
+      notification_type: row.notification_type ?? "Notification",
+      created_at: row.created_at ?? null,
+      updated_at: row.updated_at ?? null,
+    };
+  }
+
   const circularType = normalizeType(row.circular_type, TYPE_DCO);
 
   return {
@@ -493,6 +534,7 @@ const uploadFields = upload.fields([
   { name: "english_pdf", maxCount: 1 },
   { name: "hindi_pdf", maxCount: 1 },
   { name: "gujarati_pdf_file", maxCount: 1 },
+  { name: "notification_pdf_file", maxCount: 1 },
 ]);
 
 /*
@@ -554,6 +596,32 @@ router.get("/:section", async (req, res) => {
   }
 });
 
+// Notification PDF routes must be registered before the generic /:section/:id route.
+router.get("/notifications/:id/view", async (req, res) => {
+  if (!validateId(req.params.id)) return res.status(400).json({ message: "Invalid notification ID." });
+  try {
+    const [rows] = await db.execute("SELECT notification_pdf FROM notifications WHERE id = ?", [Number(req.params.id)]);
+    if (!rows.length || !rows[0].notification_pdf) return res.status(404).json({ message: "Notification PDF not found." });
+    return res.redirect(rows[0].notification_pdf);
+  } catch (error) {
+    console.error("Notification PDF view error:", error);
+    return sendServerError(res, "Unable to open notification PDF.");
+  }
+});
+
+router.get("/notifications/:id/download", async (req, res) => {
+  if (!validateId(req.params.id)) return res.status(400).json({ message: "Invalid notification ID." });
+  try {
+    const [rows] = await db.execute("SELECT notification_pdf FROM notifications WHERE id = ?", [Number(req.params.id)]);
+    if (!rows.length || !rows[0].notification_pdf) return res.status(404).json({ message: "Notification PDF not found." });
+    const url = String(rows[0].notification_pdf).replace("/upload/", "/upload/fl_attachment/");
+    return res.redirect(url);
+  } catch (error) {
+    console.error("Notification PDF download error:", error);
+    return sendServerError(res, "Unable to download notification PDF.");
+  }
+});
+
 // GET /api/circulars/:id and GET /api/documents/:id
 router.get("/:section/:id", async (req, res) => {
   const { section, id } = req.params;
@@ -604,7 +672,7 @@ router.post("/:section", uploadFields, async (req, res) => {
     }
 
     // Validate the text fields before uploading anything to Cloudinary.
-    const validationError = validate(normalizeBody(section, req.body, {}));
+    const validationError = validate(section, normalizeBody(section, req.body, {}));
 
     if (validationError) {
       return res.status(400).json({ message: validationError });
@@ -625,28 +693,35 @@ router.post("/:section", uploadFields, async (req, res) => {
       english_pdf: files.english_pdf?.[0],
       hindi_pdf: files.hindi_pdf?.[0],
       gujarati_pdf_file: files.gujarati_pdf_file?.[0],
+      notification_pdf_file: files.notification_pdf_file?.[0],
     });
 
-    const [[serialRow]] = await db.execute(
-      `SELECT COALESCE(MAX(sr_no), 0) + 1 AS nextSrNo
-       FROM \`${config.table}\``
-    );
+    let columns;
+    let values;
+    let recordKey;
 
-    const nextSrNo = Number(serialRow.nextSrNo);
-    const columns = ["sr_no", ...config.fields];
-    const values = [nextSrNo, ...config.fields.map((field) => data[field])];
+    if (config.noSerialColumn) {
+      columns = config.fields;
+      values = config.fields.map((field) => data[field]);
+    } else {
+      const [[serialRow]] = await db.execute(
+        `SELECT COALESCE(MAX(sr_no), 0) + 1 AS nextSrNo FROM \`${config.table}\``
+      );
+      const nextSrNo = Number(serialRow.nextSrNo);
+      columns = ["sr_no", ...config.fields];
+      values = [nextSrNo, ...config.fields.map((field) => data[field])];
+      recordKey = section === "circulars" ? null : nextSrNo;
+    }
 
     const columnNames = columns.map((field) => `\`${field}\``).join(", ");
     const placeholders = columns.map(() => "?").join(", ");
 
     const [result] = await db.execute(
-      `INSERT INTO \`${config.table}\` (${columnNames})
-       VALUES (${placeholders})`,
+      `INSERT INTO \`${config.table}\` (${columnNames}) VALUES (${placeholders})`,
       values
     );
 
-    const recordKey =
-      section === "circulars" ? result.insertId : nextSrNo;
+    if (config.noSerialColumn || section === "circulars") recordKey = result.insertId;
 
     const [rows] = await db.execute(
       `SELECT *
@@ -717,7 +792,7 @@ router.put("/:section/:id", uploadFields, async (req, res) => {
     const files = req.files || {};
 
     // Validate the text fields before uploading anything to Cloudinary.
-    const validationError = validate(normalizeBody(section, req.body, {}));
+    const validationError = validate(section, normalizeBody(section, req.body, {}));
 
     if (validationError) {
       return res.status(400).json({ message: validationError });
@@ -738,6 +813,7 @@ router.put("/:section/:id", uploadFields, async (req, res) => {
       english_pdf: files.english_pdf?.[0],
       hindi_pdf: files.hindi_pdf?.[0],
       gujarati_pdf_file: files.gujarati_pdf_file?.[0],
+      notification_pdf_file: files.notification_pdf_file?.[0],
     });
 
     const assignments = config.fields
