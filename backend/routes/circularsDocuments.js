@@ -74,7 +74,7 @@ const configs = {
 
   // Section name is PLURAL so it matches GET /api/notifications
   notifications: {
-    table: "notifications",
+    table: "notification",
     key: "id",
     defaultType: "Notification",
     noSerialColumn: true,
