@@ -151,17 +151,17 @@ function Navbar() {
         )}
 
         {/* PDF UPLOAD: ADMIN ONLY */}
-        {isAdmin && (
+        {/* {isAdmin && (
           <NavLink
             to="/pdf-upload"
             className={navLinkClass}
           >
             📄 PDF Upload
           </NavLink>
-        )}
+        )} */}
 
         {/* CORRESPONDENCE: ADMIN + OFFICERS */}
-        {(isAdmin || isOfficer) && (
+        {/* {(isAdmin || isOfficer) && (
           <div className="navbar-dropdown">
             <button
               type="button"
@@ -195,7 +195,7 @@ function Navbar() {
               </div>
             )}
           </div>
-        )}
+        )} */}
 
         {/* TRAINING: ADMIN + OFFICERS */}
         {(isAdmin || isOfficer) && (
@@ -208,14 +208,14 @@ function Navbar() {
         )}
 
         {/* DOWNLOAD: ADMIN + OFFICERS */}
-        {(isAdmin || isOfficer) && (
+        {/* {(isAdmin || isOfficer) && (
           <NavLink
             to="/download"
             className={navLinkClass}
           >
             Download
           </NavLink>
-        )}
+        )} */}
 
         {/* CONTACT OFFICERS: ADMIN + OFFICERS */}
         {(isAdmin || isOfficer) && (
