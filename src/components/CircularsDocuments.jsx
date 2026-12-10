@@ -681,6 +681,25 @@ export default function CircularsDocuments() {
     return () => abortRef.current?.abort();
   }, [section, loadRecords]);
 
+  // Load every tab once so all count badges show
+  useEffect(() => {
+    Object.entries(SECTIONS).forEach(async ([key, item]) => {
+      try {
+        const response = await apiRequest(item.endpoint);
+        const rows = extractRecords(response).map((row) => normalizeRecord(row, item));
+        setData((previous) => ({ ...previous, [key]: rows }));
+      } catch {
+        // the error is shown when that tab is opened
+      }
+    });
+  }, []);
+
+  // Date header click: newest -> oldest -> last added
+  const toggleDateSort = () =>
+    setSortBy((current) =>
+      current === "added" ? "newest" : current === "newest" ? "oldest" : "added"
+    );
+
   const closeForm = useCallback(() => {
     setFormOpen(false);
     setEditingId(null);
@@ -690,6 +709,7 @@ export default function CircularsDocuments() {
 
   const changeSection = useCallback((next) => {
     setSection(next);
+    setSortBy("added");
     setSearch("");
     setError("");
     setSuccess("");
@@ -868,6 +888,16 @@ export default function CircularsDocuments() {
             onClick={() => changeSection(key)}
           >
             {item.tabLabel}
+            <span
+              style={{
+                display: "inline-block", minWidth: 24, height: 24, lineHeight: "24px",
+                marginLeft: 8, padding: "0 6px", boxSizing: "border-box",
+                borderRadius: 999, background: "#d32f2f", color: "#fff",
+                fontSize: 12, textAlign: "center",
+              }}
+            >
+              {data[key]?.length || 0}
+            </span>
           </button>
         ))}
       </div>
@@ -906,15 +936,6 @@ export default function CircularsDocuments() {
             <p className="cd-record-count">{filteredRecords.length} record(s)</p>
           </div>
 
-          <div className="cd-sort">
-            <label htmlFor="cd-sort">Sort by </label>
-            <select id="cd-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-              <option value="added">Last added first</option>
-              <option value="newest">Date: newest first</option>
-              <option value="oldest">Date: oldest first</option>
-            </select>
-          </div>
-
           <div className="cd-search">
             <label className="cd-sr-only" htmlFor="cd-search">Search records</label>
             <input
@@ -935,7 +956,24 @@ export default function CircularsDocuments() {
               <thead>
                 <tr>
                   {config.columns.map((column) => (
-                    <th key={column.label}>{column.label}</th>
+                    <th key={column.label}>
+                      {column.kind === "date" ? (
+                        <button
+                          type="button"
+                          onClick={toggleDateSort}
+                          title="Click to sort by date"
+                          style={{
+                            background: "none", border: 0, padding: 0,
+                            font: "inherit", color: "inherit", cursor: "pointer",
+                          }}
+                        >
+                          {column.label}{" "}
+                          {sortBy === "newest" ? "▼" : sortBy === "oldest" ? "▲" : "↕"}
+                        </button>
+                      ) : (
+                        column.label
+                      )}
+                    </th>
                   ))}
                   {isAdmin && <th>Actions</th>}
                 </tr>
