@@ -31,7 +31,6 @@ const SECTIONS = {
     },
     keepFields: ["link_en", "link_hi"],
     fields: [
-      { name: "sr_no", label: "Serial No.", type: "number" },
       { name: "document_no", label: "Document No.", required: true },
       { name: "circular_date", label: "Date", type: "date", required: true },
       { name: "reference_no_en", label: "Reference No. (English)" },
@@ -93,7 +92,6 @@ const SECTIONS = {
     },
     keepFields: ["gujarati_pdf"],
     fields: [
-      { name: "sr_no", label: "Serial No.", type: "number" },
       { name: "document_no", label: "Document No.", required: true },
       { name: "circular_date", label: "Date", type: "date", required: true },
       { name: "reference_no", label: "Reference No." },
@@ -644,6 +642,7 @@ export default function CircularsDocuments() {
   const [form, setForm] = useState(SECTIONS.orgi.emptyForm);
   const [files, setFiles] = useState({});
 
+  const [sortBy, setSortBy] = useState("added");
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
 
@@ -809,10 +808,20 @@ export default function CircularsDocuments() {
     [config, section, loadRecords]
   );
 
-  const sortedRecords = useMemo(
-    () => [...records].sort((a, b) => (Number(b.sr_no) || 0) - (Number(a.sr_no) || 0)),
-    [records]
-  );
+  const sortedRecords = useMemo(() => {
+    // Sr. No. is dynamic: first added = 1, latest added = total records
+    const numbered = [...records]
+      .sort((a, b) => (a.id || 0) - (b.id || 0))
+      .map((record, i) => ({ ...record, sr_no: i + 1 }));
+    const dateOf = (r) => r.notification_date || r.circular_date || "";
+
+    return numbered.sort((a, b) => {
+      const lastAddedFirst = (b.id || 0) - (a.id || 0);
+      if (sortBy === "added") return lastAddedFirst;
+      const byDate = dateOf(a).localeCompare(dateOf(b));
+      return (sortBy === "oldest" ? byDate : -byDate) || lastAddedFirst;
+    });
+  }, [records, sortBy]);
 
   const filteredRecords = useMemo(() => {
     const query = deferredSearch.trim().toLowerCase();
@@ -895,6 +904,15 @@ export default function CircularsDocuments() {
           <div>
             <h2>{config.heading}</h2>
             <p className="cd-record-count">{filteredRecords.length} record(s)</p>
+          </div>
+
+          <div className="cd-sort">
+            <label htmlFor="cd-sort">Sort by </label>
+            <select id="cd-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+              <option value="added">Last added first</option>
+              <option value="newest">Date: newest first</option>
+              <option value="oldest">Date: oldest first</option>
+            </select>
           </div>
 
           <div className="cd-search">
