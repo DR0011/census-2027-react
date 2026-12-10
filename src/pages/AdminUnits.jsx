@@ -1098,14 +1098,15 @@ export default function AdminUnits() {
   /* ================= COUNT BOXES ================= */
 
   const countBoxes = [
-    {
-      key: "state",
-      label: "State / UT",
-      name: selectedState?.name || "Select State / UT",
-      selected: Boolean(selectedState),
-      count: selectedState ? 1 : allStateData.length,
-      onClick: handleStateBoxClick,
-    },
+   {
+  key: "state",
+  label: "State / UT",
+  name: selectedState?.name || "Select State / UT",
+  selected: Boolean(selectedState),
+  count: allStateData.length, // stays 2 after selection
+  showCount: true,            // show the number even when selected
+  onClick: handleStateBoxClick,
+},
     {
       key: "district",
       label: "District",
@@ -1317,34 +1318,37 @@ export default function AdminUnits() {
 
       {/* COUNT BOXES */}
 
-      <div className="count-grid">
-        {countBoxes.map((box) => (
-          <button
-            key={box.key}
-            type="button"
-            className={`count-box ${
-              level === box.key ? "active-box" : ""
-            } ${box.selected ? "has-selection" : ""}`}
-            onClick={box.onClick}
-            aria-label={
-              box.selected
-                ? `${box.label}: ${box.name}`
-                : `${box.label}: ${box.name}, count ${box.count}`
-            }
-          >
-            <span className="count-box-label">{box.label}</span>
+     {/* COUNT BOXES */}
 
-            {box.selected ? (
-              <span className="count-box-selected">{box.name}</span>
-            ) : (
-              <>
-                <span className="count-box-name">{box.name}</span>
-                <strong>{box.count}</strong>
-              </>
-            )}
-          </button>
-        ))}
-      </div>
+<div className="count-grid">
+  {countBoxes.map((box) => (
+    <button
+      key={box.key}
+      type="button"
+      className={`count-box ${
+        level === box.key ? "active-box" : ""
+      } ${box.selected ? "has-selection" : ""}`}
+      onClick={box.onClick}
+      aria-label={
+        box.selected && !box.showCount
+          ? `${box.label}: ${box.name}`
+          : `${box.label}: ${box.name}, count ${box.count}`
+      }
+    >
+      <span className="count-box-label">{box.label}</span>
+
+      <span
+        className={
+          box.selected ? "count-box-selected" : "count-box-name"
+        }
+      >
+        {box.name}
+      </span>
+
+      {(!box.selected || box.showCount) && <strong>{box.count}</strong>}
+    </button>
+  ))}
+</div>
 
       {/* BREADCRUMB */}
 
