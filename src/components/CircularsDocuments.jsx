@@ -1,53 +1,34 @@
 import React, {
-  memo,
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
+  memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState,
 } from "react";
 import { createPortal } from "react-dom";
 import "./CircularsDocuments.css";
 
-/* ------------------------------------------------------------------ */
-/* Config                                                              */
-/* ------------------------------------------------------------------ */
+/* ---------------- Config ---------------- */
 
 const API_BASE = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 ).replace(/\/+$/, "");
 
 const MAX_PDF_SIZE = 25 * 1024 * 1024;
-
 const TYPE_OPTIONS = ["Circular", "Notification", "Letter", "Other"];
 
-/**
- * Everything that differs between ORGI and DCO lives here.
- * The UI (form, table, search, validation, FormData) is generated from it.
- */
+// Everything that differs between sections lives here.
 const SECTIONS = {
   orgi: {
     tabLabel: "Circular ORGI",
     listTitle: "ORGI Circulars",
+    heading: "ORGI Circular List",
     singular: "ORGI Circular",
     endpoint: `${API_BASE}/circulars`,
     typeField: "doc_type",
     defaultType: "ORGI",
     typeBadge: "Circular(ORGI)",
     emptyForm: {
-      sr_no: "",
-      document_no: "",
-      circular_date: "",
-      reference_no_en: "",
-      reference_no_hi: "",
-      doc_type: "ORGI",
-      description_en: "",
-      description_hi: "",
-      link_en: "",
-      link_hi: "",
+      sr_no: "", document_no: "", circular_date: "", reference_no_en: "",
+      reference_no_hi: "", doc_type: "ORGI", description_en: "",
+      description_hi: "", link_en: "", link_hi: "",
     },
-    // hidden values sent back to the server (existing PDF paths)
     keepFields: ["link_en", "link_hi"],
     fields: [
       { name: "sr_no", label: "Serial No.", type: "number" },
@@ -76,15 +57,9 @@ const SECTIONS = {
       { label: "Type", kind: "type", field: "doc_type" },
     ],
     searchFields: [
-      "sr_no",
-      "document_no",
-      "reference_no_en",
-      "reference_no_hi",
-      "description_en",
-      "description_hi",
-      "doc_type",
+      "sr_no", "document_no", "reference_no_en", "reference_no_hi",
+      "description_en", "description_hi", "doc_type",
     ],
-    // field aliases accepted from the backend
     aliases: {
       sr_no: ["sr_no", "srNo", "serial_no", "serialNo"],
       document_no: ["document_no", "documentNo"],
@@ -106,19 +81,15 @@ const SECTIONS = {
   dco: {
     tabLabel: "Circular DCO",
     listTitle: "DCO Circulars",
+    heading: "DCO Circular List",
     singular: "DCO Circular",
     endpoint: `${API_BASE}/documents`,
     typeField: "circular_type",
     defaultType: "DCO",
     typeBadge: "Circular(DCO)",
     emptyForm: {
-      sr_no: "",
-      document_no: "",
-      circular_date: "",
-      reference_no: "",
-      circular_type: "DCO",
-      description_gu: "",
-      gujarati_pdf: "",
+      sr_no: "", document_no: "", circular_date: "", reference_no: "",
+      circular_type: "DCO", description_gu: "", gujarati_pdf: "",
     },
     keepFields: ["gujarati_pdf"],
     fields: [
@@ -128,12 +99,8 @@ const SECTIONS = {
       { name: "reference_no", label: "Reference No." },
       { name: "circular_type", label: "Circular Type", type: "select" },
       {
-        name: "description_gu",
-        label: "Description (Gujarati)",
-        type: "textarea",
-        rows: 5,
-        required: true,
-        placeholder: "ગુજરાતીમાં વિગતો દાખલ કરો",
+        name: "description_gu", label: "Description (Gujarati)", type: "textarea",
+        rows: 5, required: true, placeholder: "ગુજરાતીમાં વિગતો દાખલ કરો",
       },
     ],
     uploads: [
@@ -148,35 +115,19 @@ const SECTIONS = {
       { label: "Gujarati PDF", kind: "pdf", field: "gujarati_pdf" },
       { label: "Type", kind: "type", field: "circular_type" },
     ],
-    searchFields: [
-      "sr_no",
-      "document_no",
-      "reference_no",
-      "description_gu",
-      "circular_type",
-    ],
+    searchFields: ["sr_no", "document_no", "reference_no", "description_gu", "circular_type"],
     aliases: {
       sr_no: ["sr_no", "srNo", "serial_no", "serialNo"],
       document_no: ["document_no", "documentNo"],
       circular_date: ["circular_date", "date", "circularDate"],
       reference_no: ["reference_no", "referenceNo"],
       description_gu: [
-        "description_gu",
-        "descriptionGu",
-        "DESCRIPTION_GU",
-        "description_gujarati",
-        "descriptionGujarati",
-        "description",
+        "description_gu", "descriptionGu", "DESCRIPTION_GU",
+        "description_gujarati", "descriptionGujarati", "description",
       ],
       gujarati_pdf: [
-        "gujarati_pdf",
-        "gujaratiPdf",
-        "GUJARATI_PDF",
-        "gujarati_pdf_url",
-        "gujaratiPdfUrl",
-        "pdf_link",
-        "pdfLink",
-        "pdf",
+        "gujarati_pdf", "gujaratiPdf", "GUJARATI_PDF", "gujarati_pdf_url",
+        "gujaratiPdfUrl", "pdf_link", "pdfLink", "pdf",
       ],
       circular_type: ["circular_type", "circularType", "doc_type", "docType", "type"],
     },
@@ -186,19 +137,15 @@ const SECTIONS = {
   notifications: {
     tabLabel: "Notifications",
     listTitle: "Notification Documents",
+    heading: "Notification List",
     singular: "Notification",
     endpoint: `${API_BASE}/notifications`,
     typeField: "notification_type",
     defaultType: "Notification",
     typeBadge: "Notification",
     emptyForm: {
-      document_no: "",
-      reference_no: "",
-      notification_date: "",
-      description_en: "",
-      description_gu: "",
-      notification_type: "Notification",
-      notification_pdf: "",
+      document_no: "", reference_no: "", notification_date: "", description_en: "",
+      description_gu: "", notification_type: "Notification", notification_pdf: "",
     },
     keepFields: ["notification_pdf"],
     fields: [
@@ -220,9 +167,11 @@ const SECTIONS = {
       { label: "Description (English)", kind: "desc", field: "description_en" },
       { label: "Description (Gujarati)", kind: "desc", field: "description_gu" },
       { label: "Type", field: "notification_type" },
-      { label: "PDF", kind: "notificationPdf", field: "notification_pdf" },
+      { label: "PDF", kind: "pdf", field: "notification_pdf" },
     ],
-    searchFields: ["document_no", "reference_no", "description_en", "description_gu", "notification_type"],
+    searchFields: [
+      "document_no", "reference_no", "description_en", "description_gu", "notification_type",
+    ],
     aliases: {
       document_no: ["document_no", "documentNo"],
       reference_no: ["reference_no", "referenceNo"],
@@ -238,9 +187,7 @@ const SECTIONS = {
 
 const RECORD_LIST_KEYS = ["records", "rows", "circulars", "documents"];
 
-/* ------------------------------------------------------------------ */
-/* Helpers (pure, defined once)                                        */
-/* ------------------------------------------------------------------ */
+/* ---------------- Helpers ---------------- */
 
 function getToken() {
   for (const store of [sessionStorage, localStorage]) {
@@ -250,6 +197,16 @@ function getToken() {
     }
   }
   return "";
+}
+
+// Reads the role from the login token (the server checks it again)
+function isAdminUser() {
+  try {
+    const part = getToken().split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return String(JSON.parse(atob(part)).role).toLowerCase() === "admin";
+  } catch {
+    return false;
+  }
 }
 
 async function apiRequest(url, { headers, body, ...options } = {}) {
@@ -277,9 +234,7 @@ async function apiRequest(url, { headers, body, ...options } = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(
-      data.message || data.error || `Request failed: ${response.status}`
-    );
+    throw new Error(data.message || data.error || `Request failed: ${response.status}`);
   }
   return data;
 }
@@ -287,8 +242,7 @@ async function apiRequest(url, { headers, body, ...options } = {}) {
 function extractRecords(response) {
   if (Array.isArray(response)) return response;
 
-  const containers = [response, response?.data, response?.result];
-  for (const box of containers) {
+  for (const box of [response, response?.data, response?.result]) {
     if (Array.isArray(box)) return box;
     for (const key of ["data", ...RECORD_LIST_KEYS]) {
       if (Array.isArray(box?.[key])) return box[key];
@@ -314,10 +268,7 @@ function pick(record, keys, fallback = "") {
 function toInputDate(value) {
   if (!value) return "";
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    const year = value.getUTCFullYear();
-    const month = String(value.getUTCMonth() + 1).padStart(2, "0");
-    const day = String(value.getUTCDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+    return value.toISOString().slice(0, 10);
   }
   const text = String(value).trim();
 
@@ -345,13 +296,11 @@ function cleanPdfValue(value) {
   const markdown = text.match(/^\[.*?\]\((https?:\/\/[^)]+)\)$/);
   if (markdown) text = markdown[1].trim();
 
-  if (text.startsWith("<") && text.endsWith(">")) {
-    text = text.slice(1, -1).trim();
-  }
+  if (text.startsWith("<") && text.endsWith(">")) text = text.slice(1, -1).trim();
   return text;
 }
 
-/** Supports external URLs, server paths (/circulars/pdf/x.pdf) and /api/... paths */
+// Supports external URLs, server paths (/circulars/pdf/x.pdf) and /api/... paths
 function resolvePdfUrl(value) {
   const path = cleanPdfValue(value);
   if (!path) return "";
@@ -368,9 +317,7 @@ function normalizeRecord(record, config) {
   }
 
   out.circular_date = toInputDate(out.circular_date);
-  if (out.notification_date) {
-    out.notification_date = toInputDate(out.notification_date);
-  }
+  if (out.notification_date) out.notification_date = toInputDate(out.notification_date);
   for (const { linkField } of config.uploads) {
     out[linkField] = cleanPdfValue(out[linkField]);
   }
@@ -379,9 +326,7 @@ function normalizeRecord(record, config) {
 
 function recordToForm(record, config) {
   const form = { ...config.emptyForm };
-  for (const key of Object.keys(form)) {
-    form[key] = record[key] ?? "";
-  }
+  for (const key of Object.keys(form)) form[key] = record[key] ?? "";
   form[config.typeField] = record[config.typeField] || config.defaultType;
   return form;
 }
@@ -412,7 +357,7 @@ function validateForm(form, files, config) {
   if (custom) return custom;
 
   for (const upload of config.uploads) {
-    const error = validatePdf(files[upload.key], `${upload.label}`);
+    const error = validatePdf(files[upload.key], upload.label);
     if (error) return error;
   }
   return "";
@@ -436,49 +381,37 @@ function buildFormData(form, files, config) {
   return body;
 }
 
-/* ------------------------------------------------------------------ */
-/* Small presentational components (memoized)                          */
-/* ------------------------------------------------------------------ */
+/* ---------------- Small components ---------------- */
 
 const Alert = memo(function Alert({ type, message, onClose }) {
   if (!message) return null;
   return (
-    <div
-      className={`cd-alert cd-alert-${type}`}
-      role={type === "error" ? "alert" : "status"}
-    >
+    <div className={`cd-alert cd-alert-${type}`} role={type === "error" ? "alert" : "status"}>
       <span>{message}</span>
-      <button type="button" onClick={onClose} aria-label="Close">
-        ×
-      </button>
+      <button type="button" onClick={onClose} aria-label="Close">×</button>
     </div>
   );
 });
 
-const PdfButton = memo(function PdfButton({ value, label = "View PDF", onOpen }) {
+// View + Download buttons for ORGI, DCO and Notification PDFs
+const PdfActions = memo(function PdfActions({ record, field, config, onOpen }) {
+  const value = record[field];
   if (!value) return "-";
   return (
-    <button type="button" className="cd-link-btn" onClick={() => onOpen(value)}>
-      {label}
-    </button>
-  );
-});
-
-const NotificationPdfActions = memo(function NotificationPdfActions({ record, onOpen }) {
-  if (!record.notification_pdf) return "-";
-  return (
     <div className="cd-pdf-actions">
-      <button type="button" className="cd-link-btn" onClick={() => onOpen(record.notification_pdf)}>
+      <button type="button" className="cd-link-btn" onClick={() => onOpen(value)}>
         View
       </button>
-      <a
-        className="cd-link-btn"
-        href={`${API_BASE}/notifications/${encodeURIComponent(record.id)}/download`}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Download
-      </a>
+      {record.id && (
+        <a
+          className="cd-link-btn"
+          href={`${config.endpoint}/${record.id}/download?field=${field}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Download
+        </a>
+      )}
     </div>
   );
 });
@@ -492,9 +425,7 @@ function renderCell(column, record, index, onOpen, config) {
     case "date":
       return displayDate(value);
     case "pdf":
-      return <PdfButton value={value} onOpen={onOpen} />;
-    case "notificationPdf":
-      return <NotificationPdfActions record={record} onOpen={onOpen} />;
+      return <PdfActions record={record} field={column.field} config={config} onOpen={onOpen} />;
     case "type":
       return typeLabel(value, config.defaultType);
     case "desc":
@@ -505,93 +436,70 @@ function renderCell(column, record, index, onOpen, config) {
 }
 
 const RecordRow = memo(function RecordRow({
-  record,
-  index,
-  config,
-  isDeleting,
-  onEdit,
-  onDelete,
-  onOpenPdf,
+  record, index, config, isAdmin, isDeleting, onEdit, onDelete, onOpenPdf,
 }) {
   const id = record.id;
 
   return (
     <tr>
       {config.columns.map((column) => (
-        <td
-          key={column.label}
-          className={column.kind === "desc" ? "cd-description" : undefined}
-        >
+        <td key={column.label} className={column.kind === "desc" ? "cd-description" : undefined}>
           {renderCell(column, record, index, onOpenPdf, config)}
         </td>
       ))}
 
-      <td className="cd-actions">
-        <button
-          type="button"
-          className="cd-btn cd-btn-edit"
-          disabled={!id || isDeleting}
-          onClick={() => onEdit(record)}
-        >
-          Edit
-        </button>
-        <button
-          type="button"
-          className="cd-btn cd-btn-delete"
-          disabled={!id || isDeleting}
-          onClick={() => onDelete(record)}
-        >
-          {isDeleting ? "Deleting..." : "Delete"}
-        </button>
-        {!id && <small className="cd-id-warning">Missing ID</small>}
-      </td>
+      {isAdmin && (
+        <td className="cd-actions">
+          <button
+            type="button"
+            className="cd-btn cd-btn-edit"
+            disabled={!id || isDeleting}
+            onClick={() => onEdit(record)}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            className="cd-btn cd-btn-delete"
+            disabled={!id || isDeleting}
+            onClick={() => onDelete(record)}
+          >
+            {isDeleting ? "Deleting..." : "Delete"}
+          </button>
+          {!id && <small className="cd-id-warning">Missing ID</small>}
+        </td>
+      )}
     </tr>
   );
 });
 
 const FormField = memo(function FormField({ field, value, onChange }) {
   const id = `cd-${field.name}`;
-  const full = field.type === "textarea" ? " cd-field-full" : "";
+  const common = { id, name: field.name, value, onChange, required: field.required };
 
   let control;
   if (field.type === "textarea") {
-    control = (
-      <textarea
-        id={id}
-        name={field.name}
-        rows={field.rows || 3}
-        value={value}
-        onChange={onChange}
-        placeholder={field.placeholder}
-        required={field.required}
-      />
-    );
+    control = <textarea {...common} rows={field.rows || 3} placeholder={field.placeholder} />;
   } else if (field.type === "select") {
     control = (
-      <select id={id} name={field.name} value={value} onChange={onChange}>
+      <select {...common}>
         {field.options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
+          <option key={option.value} value={option.value}>{option.label}</option>
         ))}
       </select>
     );
   } else {
     control = (
       <input
-        id={id}
-        name={field.name}
+        {...common}
         type={field.type || "text"}
         min={field.type === "number" ? "0" : undefined}
-        value={value}
-        onChange={onChange}
-        required={field.required}
       />
     );
   }
 
   return (
-    <div className={`cd-field${full}`}>
+    <div className={`cd-field${field.type === "textarea" ? " cd-field-full" : ""}`}>
       <label htmlFor={id}>
         {field.label}
         {field.required && <span className="cd-required"> *</span>}
@@ -601,25 +509,14 @@ const FormField = memo(function FormField({ field, value, onChange }) {
   );
 });
 
-/* ------------------------------------------------------------------ */
-/* Modal form                                                          */
-/* ------------------------------------------------------------------ */
+/* ---------------- Modal form ---------------- */
 
 const RecordModal = memo(function RecordModal({
-  config,
-  editingId,
-  form,
-  files,
-  saving,
-  onChange,
-  onFileChange,
-  onOpenPdf,
-  onSubmit,
-  onClose,
+  config, editingId, form, files, saving,
+  onChange, onFileChange, onOpenPdf, onSubmit, onClose,
 }) {
   const firstFieldRef = useRef(null);
 
-  // select options depend on the section's default type
   const fields = useMemo(
     () =>
       config.fields.map((field) =>
@@ -636,7 +533,7 @@ const RecordModal = memo(function RecordModal({
     [config]
   );
 
-  // Esc to close, lock page scroll, focus first input
+  // Esc to close, lock page scroll
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.key === "Escape" && !saving) onClose();
@@ -652,14 +549,9 @@ const RecordModal = memo(function RecordModal({
     };
   }, [saving, onClose]);
 
-  // focus first input once when the modal opens
   useEffect(() => {
     firstFieldRef.current?.querySelector("input, textarea, select")?.focus();
   }, []);
-
-  const title = editingId
-    ? `Edit Record (ID: ${editingId})`
-    : `Add ${config.singular}`;
 
   return createPortal(
     <div
@@ -668,14 +560,11 @@ const RecordModal = memo(function RecordModal({
         if (event.target === event.currentTarget && !saving) onClose();
       }}
     >
-      <section
-        className="cd-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cd-modal-title"
-      >
+      <section className="cd-modal" role="dialog" aria-modal="true" aria-labelledby="cd-modal-title">
         <div className="cd-modal-header">
-          <h2 id="cd-modal-title">{title}</h2>
+          <h2 id="cd-modal-title">
+            {editingId ? `Edit Record (ID: ${editingId})` : `Add ${config.singular}`}
+          </h2>
           <button
             type="button"
             className="cd-modal-close"
@@ -691,12 +580,7 @@ const RecordModal = memo(function RecordModal({
           <form onSubmit={onSubmit} encType="multipart/form-data">
             <div className="cd-form-grid" ref={firstFieldRef}>
               {fields.map((field) => (
-                <FormField
-                  key={field.name}
-                  field={field}
-                  value={form[field.name]}
-                  onChange={onChange}
-                />
+                <FormField key={field.name} field={field} value={form[field.name]} onChange={onChange} />
               ))}
 
               {config.uploads.map((upload) => {
@@ -706,9 +590,7 @@ const RecordModal = memo(function RecordModal({
 
                 return (
                   <div className="cd-field cd-field-full" key={upload.key}>
-                    <label htmlFor={inputId}>
-                      Upload {upload.label} (max 25 MB)
-                    </label>
+                    <label htmlFor={inputId}>Upload {upload.label} (max 25 MB)</label>
                     <input
                       id={inputId}
                       type="file"
@@ -719,11 +601,7 @@ const RecordModal = memo(function RecordModal({
                     />
                     {editingId &&
                       (current ? (
-                        <button
-                          type="button"
-                          className="cd-link-btn"
-                          onClick={() => onOpenPdf(current)}
-                        >
+                        <button type="button" className="cd-link-btn" onClick={() => onOpenPdf(current)}>
                           View current PDF
                         </button>
                       ) : (
@@ -737,18 +615,9 @@ const RecordModal = memo(function RecordModal({
 
             <div className="cd-form-actions">
               <button type="submit" className="cd-btn cd-btn-primary" disabled={saving}>
-                {saving
-                  ? "Uploading and Saving..."
-                  : editingId
-                  ? "Update Record"
-                  : "Add Record"}
+                {saving ? "Uploading and Saving..." : editingId ? "Update Record" : "Add Record"}
               </button>
-              <button
-                type="button"
-                className="cd-btn cd-btn-secondary"
-                onClick={onClose}
-                disabled={saving}
-              >
+              <button type="button" className="cd-btn cd-btn-secondary" onClick={onClose} disabled={saving}>
                 Cancel
               </button>
             </div>
@@ -760,13 +629,11 @@ const RecordModal = memo(function RecordModal({
   );
 });
 
-/* ------------------------------------------------------------------ */
-/* Main component                                                      */
-/* ------------------------------------------------------------------ */
+/* ---------------- Main component ---------------- */
 
 export default function CircularsDocuments() {
   const [section, setSection] = useState("orgi");
-  const [data, setData] = useState({ orgi: [], dco: [], notification: [] });
+  const [data, setData] = useState({ orgi: [], dco: [], notifications: [] });
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -784,10 +651,8 @@ export default function CircularsDocuments() {
   const [success, setSuccess] = useState("");
 
   const config = SECTIONS[section];
-  const isOrgi = section === "orgi";
   const records = data[section] || [];
-
-  /* ---- loading (aborts stale requests when switching tabs) ---- */
+  const isAdmin = isAdminUser();
 
   const abortRef = useRef(null);
 
@@ -801,12 +666,8 @@ export default function CircularsDocuments() {
     setError("");
 
     try {
-      const response = await apiRequest(targetConfig.endpoint, {
-        signal: controller.signal,
-      });
-      const rows = extractRecords(response).map((row) =>
-        normalizeRecord(row, targetConfig)
-      );
+      const response = await apiRequest(targetConfig.endpoint, { signal: controller.signal });
+      const rows = extractRecords(response).map((row) => normalizeRecord(row, targetConfig));
       setData((previous) => ({ ...previous, [target]: rows }));
     } catch (err) {
       if (err.name === "AbortError") return;
@@ -820,8 +681,6 @@ export default function CircularsDocuments() {
     loadRecords(section);
     return () => abortRef.current?.abort();
   }, [section, loadRecords]);
-
-  /* ---- form state ---- */
 
   const closeForm = useCallback(() => {
     setFormOpen(false);
@@ -886,8 +745,6 @@ export default function CircularsDocuments() {
     window.open(url, "_blank", "noopener,noreferrer");
   }, []);
 
-  /* ---- save / delete ---- */
-
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
@@ -938,10 +795,9 @@ export default function CircularsDocuments() {
       setDeletingId(id);
 
       try {
-        const response = await apiRequest(
-          `${config.endpoint}/${encodeURIComponent(id)}`,
-          { method: "DELETE" }
-        );
+        const response = await apiRequest(`${config.endpoint}/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
         setSuccess(response.message || "Record deleted successfully.");
         await loadRecords(section);
       } catch (err) {
@@ -953,11 +809,8 @@ export default function CircularsDocuments() {
     [config, section, loadRecords]
   );
 
-  /* ---- derived data ---- */
-
   const sortedRecords = useMemo(
-    () =>
-      [...records].sort((a, b) => (Number(b.sr_no) || 0) - (Number(a.sr_no) || 0)),
+    () => [...records].sort((a, b) => (Number(b.sr_no) || 0) - (Number(a.sr_no) || 0)),
     [records]
   );
 
@@ -975,9 +828,7 @@ export default function CircularsDocuments() {
   const clearError = useCallback(() => setError(""), []);
   const clearSuccess = useCallback(() => setSuccess(""), []);
 
-  const columnCount = config.columns.length + 1;
-
-  /* ---- render ---- */
+  const columnCount = config.columns.length + (isAdmin ? 1 : 0);
 
   return (
     <div className="cd-page">
@@ -1017,12 +868,14 @@ export default function CircularsDocuments() {
 
       <div className="cd-toolbar">
         <h2>{config.listTitle}</h2>
-        <button type="button" className="cd-btn cd-btn-primary" onClick={handleAddClick}>
-          + Add Record
-        </button>
+        {isAdmin && (
+          <button type="button" className="cd-btn cd-btn-primary" onClick={handleAddClick}>
+            + Add Record
+          </button>
+        )}
       </div>
 
-      {formOpen && (
+      {isAdmin && formOpen && (
         <RecordModal
           config={config}
           editingId={editingId}
@@ -1040,16 +893,12 @@ export default function CircularsDocuments() {
       <section className="cd-panel cd-records-panel">
         <div className="cd-panel-header cd-records-heading">
           <div>
-            <h2>
-            {section === "orgi" ? "ORGI Circular List" : section === "dco" ? "DCO Circular List" : "Notification List"}
-          </h2>
+            <h2>{config.heading}</h2>
             <p className="cd-record-count">{filteredRecords.length} record(s)</p>
           </div>
 
           <div className="cd-search">
-            <label className="cd-sr-only" htmlFor="cd-search">
-              Search records
-            </label>
+            <label className="cd-sr-only" htmlFor="cd-search">Search records</label>
             <input
               id="cd-search"
               type="search"
@@ -1070,7 +919,7 @@ export default function CircularsDocuments() {
                   {config.columns.map((column) => (
                     <th key={column.label}>{column.label}</th>
                   ))}
-                  <th>Actions</th>
+                  {isAdmin && <th>Actions</th>}
                 </tr>
               </thead>
 
@@ -1088,6 +937,7 @@ export default function CircularsDocuments() {
                       record={record}
                       index={index}
                       config={config}
+                      isAdmin={isAdmin}
                       isDeleting={deletingId === record.id}
                       onEdit={handleEdit}
                       onDelete={handleDelete}
