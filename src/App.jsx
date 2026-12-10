@@ -55,7 +55,8 @@ const ROLE_PERMISSIONS = {
     "change_password",
   ],
 
-  nodal_officer: OFFICER_PERMISSIONS,
+  // Nodal Officer: Circulars & Documents pan
+  nodal_officer: [...OFFICER_PERMISSIONS, "circulars_documents"],
 
   incharge_officer: OFFICER_PERMISSIONS,
 };
