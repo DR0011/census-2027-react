@@ -145,7 +145,7 @@ export default function AdminUnits() {
               className={`count-box ${level === key ? "active-box" : ""} ${name ? "has-selection" : ""}`}>
               <span className="count-box-label">{label}</span>
               <span className={name ? "count-box-selected" : "count-box-name"}>{name || `Select ${label}`}</span>
-              {!(key === "state" && name) && <strong>{counts[key] ?? "..."}</strong>}
+              <strong>{box.count}</strong>
             </button>
           );
         })}
