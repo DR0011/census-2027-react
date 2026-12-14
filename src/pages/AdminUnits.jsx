@@ -9,6 +9,11 @@ const BOXES = [
   ["village", "Village"], ["town", "Town"], ["ward", "Ward"], ["hlb", "HLB"],
 ];
 const LABELS = Object.fromEntries(BOXES);
+// the only column shown on screen for each level
+const NAME_COLUMN = {
+  state: "stname2027", district: "dtname2027", subdistrict: "sdname2027",
+  village: "vtname2027", town: "vtname2027", ward: "vpname2027", hlb: "hlb2027",
+};
 // what each row selects: [code column, name column]
 const STEPS = [
   ["stsh2027", "stname2027"], ["revdtsh2027", "dtname2027"], ["revsdsh2027", "sdname2027"],
@@ -28,6 +33,7 @@ async function getJson(url, signal) {
 export default function AdminUnits() {
   const [level, setLevel] = useState("state");
   const [path, setPath] = useState([]);
+  const [history, setHistory] = useState([]); // earlier views, used by Back
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({ sort: "", dir: "asc" });
   const [page, setPage] = useState(1);
@@ -68,8 +74,14 @@ export default function AdminUnits() {
   }, [level, tableQuery, page]);
 
   const open = (nextLevel, nextPath = path) => {
+    const newPath = nextPath.slice(0, (DEPTH[nextLevel] ?? 6) - 1);
+    const samePath = newPath.length === path.length && newPath.every((item, i) => item.code === path[i].code);
+    if (nextLevel === level && samePath) return;
+
+    // remember the current view before leaving it
+    setHistory([...history, { level, path, search, sort, page }]);
     setLevel(nextLevel);
-    setPath(nextPath.slice(0, (DEPTH[nextLevel] ?? 6) - 1));
+    setPath(newPath);
     setSearch("");
     setSort({ sort: "", dir: "asc" });
     setPage(1);
@@ -86,9 +98,16 @@ export default function AdminUnits() {
     open(NEXT[level], next);
   };
 
+  // go back to exactly the previous view (same page, search and sort)
   const back = () => {
-    const last = path[path.length - 1];
-    open(last ? last.from : "state", path.slice(0, -1));
+    const last = history[history.length - 1];
+    if (!last) return;
+    setHistory(history.slice(0, -1));
+    setLevel(last.level);
+    setPath(last.path);
+    setSearch(last.search);
+    setSort(last.sort);
+    setPage(last.page);
   };
 
   const sortBy = (column) => {
@@ -116,6 +135,7 @@ export default function AdminUnits() {
   };
 
   const pages = result ? Math.max(1, Math.ceil(result.total / 50)) : 1;
+  const columns = result?.columns.filter(([column]) => column === NAME_COLUMN[level]) ?? [];
 
   return (
     <div className="admin-page">
@@ -164,7 +184,7 @@ export default function AdminUnits() {
             <p>Showing <strong>{result?.total ?? 0}</strong> records</p>
           </div>
           <div className="table-tools">
-            <button type="button" className="back-btn" onClick={back}>← Back</button>
+            <button type="button" className="back-btn" disabled={!history.length} onClick={back}>← Back</button>
             <div className="search-box">
               <span>⌕</span>
               <input type="text" value={search} placeholder="Search..."
@@ -183,7 +203,7 @@ export default function AdminUnits() {
                 <thead>
                   <tr>
                     <th className="serial-col">Sr. No.</th>
-                    {result.columns.map(([column, label]) => (
+                    {columns.map(([column, label]) => (
                       <th key={column} className="sortable" onClick={() => sortBy(column)}>
                         {label} {sort.sort === column ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}
                       </th>
@@ -194,7 +214,7 @@ export default function AdminUnits() {
                   {result.data.map((row, i) => (
                     <tr key={row.row_id} onClick={() => selectRow(row)}>
                       <td className="serial-col">{(page - 1) * 50 + i + 1}</td>
-                      {result.columns.map(([column]) => <td key={column}>{row[column] ?? "-"}</td>)}
+                      {columns.map(([column]) => <td key={column}>{row[column] ?? "-"}</td>)}
                     </tr>
                   ))}
                 </tbody>
