@@ -9,11 +9,6 @@ const BOXES = [
   ["village", "Village"], ["town", "Town"], ["ward", "Ward"], ["hlb", "HLB"],
 ];
 const LABELS = Object.fromEntries(BOXES);
-// the only column shown on screen for each level
-const NAME_COLUMN = {
-  state: "stname2027", district: "dtname2027", subdistrict: "sdname2027",
-  village: "vtname2027", town: "vtname2027", ward: "vpname2027", hlb: "hlb2027",
-};
 // what each row selects: [code column, name column]
 const STEPS = [
   ["stsh2027", "stname2027"], ["revdtsh2027", "dtname2027"], ["revsdsh2027", "sdname2027"],
@@ -34,6 +29,7 @@ export default function AdminUnits() {
   const [level, setLevel] = useState("state");
   const [path, setPath] = useState([]);
   const [history, setHistory] = useState([]); // earlier views, used by Back
+  const [hlb, setHlb] = useState(""); // selected HLB No.
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({ sort: "", dir: "asc" });
   const [page, setPage] = useState(1);
@@ -76,6 +72,7 @@ export default function AdminUnits() {
   const open = (nextLevel, nextPath = path) => {
     const newPath = nextPath.slice(0, (DEPTH[nextLevel] ?? 6) - 1);
     const samePath = newPath.length === path.length && newPath.every((item, i) => item.code === path[i].code);
+    setHlb("");
     if (nextLevel === level && samePath) return;
 
     // remember the current view before leaving it
@@ -88,7 +85,7 @@ export default function AdminUnits() {
   };
 
   const selectRow = (row) => {
-    if (!DEPTH[level]) return;
+    if (level === "hlb") return setHlb(row.hlb2027);
     // which box each step belongs to (wards belong to towns)
     const kind = level === "village" || level === "town" ? level : path[3]?.from || "town";
     const from = ["state", "district", "subdistrict", kind, "ward"];
@@ -100,6 +97,7 @@ export default function AdminUnits() {
 
   // go back to exactly the previous view (same page, search and sort)
   const back = () => {
+    if (hlb) return setHlb("");
     const last = history[history.length - 1];
     if (!last) return;
     setHistory(history.slice(0, -1));
@@ -135,7 +133,6 @@ export default function AdminUnits() {
   };
 
   const pages = result ? Math.max(1, Math.ceil(result.total / 50)) : 1;
-  const columns = result?.columns.filter(([column]) => column === NAME_COLUMN[level]) ?? [];
 
   return (
     <div className="admin-page">
@@ -158,11 +155,16 @@ export default function AdminUnits() {
         {BOXES.map(([key, label]) => {
           // count inside the selection above this box
           const depth = Math.min((DEPTH[key] ?? 6) - 1, path.length);
+          // name clicked for this box (empty until something is selected)
+          const item = path.find((p) => p.from === key);
+          const selected = key === "hlb" ? hlb : item && (item.name || item.code);
           return (
             <button key={key} type="button" onClick={() => open(key)}
               className={`count-box ${level === key ? "active-box" : ""}`}>
               <span className="count-box-label">{label}</span>
-              <strong>{counts[depth]?.[key] ?? "..."}</strong>
+              <strong style={selected ? { fontSize: 18, overflowWrap: "anywhere" } : undefined}>
+                {selected || (counts[depth]?.[key] ?? "...")}
+              </strong>
             </button>
           );
         })}
@@ -184,7 +186,7 @@ export default function AdminUnits() {
             <p>Showing <strong>{result?.total ?? 0}</strong> records</p>
           </div>
           <div className="table-tools">
-            <button type="button" className="back-btn" disabled={!history.length} onClick={back}>← Back</button>
+            <button type="button" className="back-btn" disabled={!history.length && !hlb} onClick={back}>← Back</button>
             <div className="search-box">
               <span>⌕</span>
               <input type="text" value={search} placeholder="Search..."
@@ -203,7 +205,7 @@ export default function AdminUnits() {
                 <thead>
                   <tr>
                     <th className="serial-col">Sr. No.</th>
-                    {columns.map(([column, label]) => (
+                    {result.columns.map(([column, label]) => (
                       <th key={column} className="sortable" onClick={() => sortBy(column)}>
                         {label} {sort.sort === column ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}
                       </th>
@@ -214,7 +216,7 @@ export default function AdminUnits() {
                   {result.data.map((row, i) => (
                     <tr key={row.row_id} onClick={() => selectRow(row)}>
                       <td className="serial-col">{(page - 1) * 50 + i + 1}</td>
-                      {columns.map(([column]) => <td key={column}>{row[column] ?? "-"}</td>)}
+                      {result.columns.map(([column]) => <td key={column}>{row[column] ?? "-"}</td>)}
                     </tr>
                   ))}
                 </tbody>
