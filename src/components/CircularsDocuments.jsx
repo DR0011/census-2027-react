@@ -4,7 +4,6 @@ import "./CircularsDocuments.css";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
 const MAX_PDF_SIZE = 25 * 1024 * 1024;
-const TYPE_OPTIONS = ["Circular", "Notification", "Letter", "Order", "Guideline", "Other"];
 
 // fields: [name, label, type, required] | columns: [label, field, kind] | uploads: [key, label, linkField]
 const SECTIONS = {
@@ -51,7 +50,7 @@ const SECTIONS = {
     fields: [
       ["document_no", "Document No.", "text", true],
       ["reference_no", "Reference No."],
-      ["notification_date", "Notification Date", "date", true],
+      ["notification_date", "Date", "date", true],
       ["description_en", "Description (English)", "textarea"],
       ["description_gu", "Description (Gujarati)", "textarea"],
       ["notification_type", "Notification Type", "select"],
@@ -72,6 +71,33 @@ const ALL = {
     ["Reference No.", "reference"], ["Date", "date", "date"],
     ["Description", "description", "desc"], ["PDF", "", "pdf"], ["Type", "type"],
   ],
+};
+
+// [label, table section, saved type]
+const DOC_TYPES = [
+  ["Circular ORGI", "orgi", "Circular(ORGI)"],
+  ["Circular DCO", "dco", "Circular(DCO)"],
+  ["Notification", "notifications", "Notification"],
+  ["Letter", "notifications", "Letter"],
+  ["Orders", "notifications", "Order"],
+  ["Guidelines", "notifications", "Guideline"],
+];
+
+const docTypeOf = (key, type) =>
+  (DOC_TYPES.find(([, s, t]) => s === key && t === type) ||
+    DOC_TYPES.find(([, s]) => s === key))[0];
+
+// Other names the API or database may use for a column
+const ALIASES = {
+  id: ["record_id"],
+  circular_date: ["date"],
+  reference_no_en: ["reference_no"],
+  description_gu: ["description_gujarati", "description"],
+  link_en: ["english_pdf"],
+  link_hi: ["hindi_pdf"],
+  gujarati_pdf: ["gujarati_pdf_url", "pdf_link", "pdf"],
+  doc_type: ["circular_type", "type"],
+  circular_type: ["doc_type", "type"],
 };
 
 /* ---------------- Helpers ---------------- */
@@ -105,7 +131,11 @@ async function apiRequest(url, options = {}) {
   return data;
 }
 
-const toInputDate = (value) => String(value || "").slice(0, 10);
+function toInputDate(value) {
+  const text = String(value || "");
+  const m = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : text.slice(0, 10);
+}
 const displayDate = (value) => (value ? value.split("-").reverse().join("/") : "-");
 
 function cleanPdf(value) {
@@ -130,11 +160,20 @@ function toRows(response) {
   return list;
 }
 
+// Ignores capital letters and "_" in column names (DOCUMENT_NO, documentNo)
 function normalize(row, config) {
-  const out = { ...row, id: Number(row.id) || null };
-  if (row.circular_date) out.circular_date = toInputDate(row.circular_date);
-  if (row.notification_date) out.notification_date = toInputDate(row.notification_date);
-  for (const [, , link] of config.uploads) out[link] = cleanPdf(row[link]);
+  const clean = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const flat = Object.fromEntries(Object.entries(row).map(([k, v]) => [clean(k), v]));
+  const pick = (name) =>
+    [name, ...(ALIASES[name] || [])]
+      .map((k) => flat[clean(k)])
+      .find((v) => v != null && v !== "") ?? "";
+
+  const out = { id: Number(pick("id")) || null };
+  for (const [name] of config.fields) {
+    out[name] = name.endsWith("_date") ? toInputDate(pick(name)) : pick(name);
+  }
+  for (const [, , link] of config.uploads) out[link] = cleanPdf(pick(link));
   return out;
 }
 
@@ -190,10 +229,10 @@ function RecordModal({ modal, setModal, saving, error, onSubmit, onClose }) {
   };
 
   const changeType = (e) => {
-    const next = e.target.value;
+    const [, next, type] = DOC_TYPES.find(([label]) => label === e.target.value);
     setModal((m) => ({
       key: next, id: null, files: {},
-      form: { ...emptyForm(next), document_no: m.form.document_no },
+      form: { ...emptyForm(next), [SECTIONS[next].typeField]: type, document_no: m.form.document_no },
     }));
   };
 
@@ -214,15 +253,13 @@ function RecordModal({ modal, setModal, saving, error, onSubmit, onClose }) {
               {!id && (
                 <div className="cd-field cd-field-full">
                   <label htmlFor="cd-doc-type">Select Document Type</label>
-                  <select id="cd-doc-type" value={key} onChange={changeType}>
-                    {Object.entries(SECTIONS).map(([k, item]) => (
-                      <option key={k} value={k}>{item.tabLabel}</option>
-                    ))}
+                  <select id="cd-doc-type" value={docTypeOf(key, form[config.typeField])} onChange={changeType}>
+                    {DOC_TYPES.map(([label]) => <option key={label}>{label}</option>)}
                   </select>
                 </div>
               )}
 
-              {config.fields.map(([name, label, type = "text", required]) => {
+              {config.fields.filter(([, , type]) => type !== "select").map(([name, label, type = "text", required]) => {
                 const props = {
                   id: `cd-${name}`, name, value: form[name], onChange: change, required,
                 };
@@ -233,12 +270,6 @@ function RecordModal({ modal, setModal, saving, error, onSubmit, onClose }) {
                     </label>
                     {type === "textarea" ? (
                       <textarea {...props} rows={3} />
-                    ) : type === "select" ? (
-                      <select {...props}>
-                        {[...new Set([config.defaultType, ...TYPE_OPTIONS, form[name]])]
-                          .filter(Boolean)
-                          .map((option) => <option key={option}>{option}</option>)}
-                      </select>
                     ) : (
                       <input {...props} type={type} />
                     )}
@@ -295,20 +326,22 @@ export default function CircularsDocuments() {
   const [success, setSuccess] = useState("");
 
   const isAll = section === "all";
-  const config = isAll ? ALL : SECTIONS[section];
+  const config = isAll ? ALL : SECTIONS[DOC_TYPES.find(([label]) => label === section)[1]];
   const isAdmin = isAdminUser();
 
   const loadRecords = useCallback(async () => {
     setLoading(true);
     setError("");
+    const problems = [];
     await Promise.all(Object.entries(SECTIONS).map(async ([key, item]) => {
       try {
         const rows = toRows(await apiRequest(item.endpoint)).map((row) => normalize(row, item));
         setData((prev) => ({ ...prev, [key]: rows }));
       } catch (err) {
-        setError(`Unable to load ${item.tabLabel}: ${err.message}`);
+        problems.push(`Unable to load ${item.tabLabel}: ${err.message}`);
       }
     }));
+    setError(problems.join(" | "));
     setLoading(false);
   }, []);
 
@@ -319,7 +352,7 @@ export default function CircularsDocuments() {
       data[key].map((r) => ({
         ...r,
         section: key,
-        section_name: item.tabLabel,
+        section_name: docTypeOf(key, r[item.typeField]),
         date: r.notification_date || r.circular_date || "",
         reference: [r.reference_no, r.reference_no_en, r.reference_no_hi].filter(Boolean).join(" / "),
         description: [r.description_en, r.description_hi, r.description_gu].filter(Boolean).join(" / "),
@@ -332,7 +365,7 @@ export default function CircularsDocuments() {
   // Sr. No. 1, 2, 3 in display order
   const records = useMemo(
     () => allRecords
-      .filter((r) => isAll || r.section === section)
+      .filter((r) => isAll || r.section_name === section)
       .sort((a, b) => {
         const added = a.id - b.id;
         if (sortBy === "added" && !isAll) return added;
@@ -362,7 +395,7 @@ export default function CircularsDocuments() {
     setSuccess("");
     const form = emptyForm(key);
     if (record) {
-      for (const name of Object.keys(form)) form[name] = record[name] || form[name];
+      for (const name of Object.keys(form)) form[name] = String(record[name] || form[name]);
     }
     setModal({ key, id: record?.id || null, form, files: {} });
   };
@@ -441,21 +474,18 @@ export default function CircularsDocuments() {
           <h1>Census 2027 - Circulars &amp; Documents</h1>
           <p>Manage ORGI circulars, DCO Gujarati documents and notifications.</p>
         </div>
-        <button type="button" className="cd-btn cd-btn-secondary" onClick={loadRecords} disabled={loading}>
-          {loading ? "Refreshing..." : "Refresh"}
-        </button>
       </div>
 
       <div className="cd-tabs" role="tablist" aria-label="Circular category">
-        {[["all", ALL], ...Object.entries(SECTIONS)].map(([key, item]) => (
+        {["all", ...DOC_TYPES.map(([label]) => label)].map((key) => (
           <button key={key} type="button" role="tab" aria-selected={section === key}
             className={`cd-tab ${section === key ? "active" : ""}`} onClick={() => changeSection(key)}>
-            {item.tabLabel}
+            {key === "all" ? "All" : key}
             <span style={{
               display: "inline-block", minWidth: 24, lineHeight: "24px", marginLeft: 8,
               padding: "0 6px", borderRadius: 999, background: "#d32f2f", color: "#fff", fontSize: 12,
             }}>
-              {key === "all" ? allRecords.length : data[key].length}
+              {allRecords.filter((r) => key === "all" || r.section_name === key).length}
             </span>
           </button>
         ))}
@@ -465,7 +495,7 @@ export default function CircularsDocuments() {
       {success && <div className="cd-alert cd-alert-success" role="status">{success}</div>}
 
       <div className="cd-toolbar">
-        <h2>{config.title}</h2>
+        <h2>{isAll ? ALL.title : section}</h2>
         {isAdmin && isAll && (
           <button type="button" className="cd-btn cd-btn-primary" onClick={() => openModal("orgi")}>
             + Add Record
@@ -479,12 +509,11 @@ export default function CircularsDocuments() {
       )}
 
       <section className="cd-panel cd-records-panel">
-        <div className="cd-panel-header cd-records-heading">
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: 16 }}>
+          <input type="search" value={search} aria-label="Search records"
+            placeholder="Search records..." onChange={(e) => setSearch(e.target.value)}
+            style={{ width: "min(100%, 420px)", padding: "10px 16px", font: "inherit", textAlign: "center", border: "1px solid #bbb", borderRadius: 999 }} />
           <p className="cd-record-count">{visible.length} record(s)</p>
-          <div className="cd-search">
-            <input type="search" value={search} aria-label="Search records"
-              placeholder="Search records..." onChange={(e) => setSearch(e.target.value)} />
-          </div>
         </div>
 
         <div className="cd-table-wrapper">

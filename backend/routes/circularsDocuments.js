@@ -288,7 +288,12 @@ function validate(data) {
   return data.circular_date ? null : "Enter a valid date.";
 }
 
-function mapRecord(config, row) {
+// Makes column names lowercase (SR_NO -> sr_no)
+const lowerKeys = (row) =>
+  row && Object.fromEntries(Object.entries(row).map(([k, v]) => [k.toLowerCase(), v]));
+
+function mapRecord(config, rawRow) {
+  const row = lowerKeys(rawRow);
   const isNotification = config === configs.notifications;
   const record = { id: row[config.key] };
 
@@ -316,7 +321,7 @@ async function findRow(config, id) {
     `SELECT * FROM \`${config.table}\` WHERE \`${config.key}\` = ?`,
     [id]
   );
-  return rows[0];
+  return lowerKeys(rows[0]);
 }
 
 // Checks section and ID for all routes that need them
