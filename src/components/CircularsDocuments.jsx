@@ -457,14 +457,29 @@ export default function CircularsDocuments() {
     const source = SECTIONS[record.section];
     const pdfs = source.uploads.filter(([, , link]) => record[link]);
     if (!pdfs.length) return "-";
-    return pdfs.map(([uploadKey, label, link]) => (
-      <div className="cd-pdf-actions" key={uploadKey}>
-        <span>{label}</span>
-        <a className="cd-link-btn" href={pdfUrl(record[link])} target="_blank" rel="noreferrer">View</a>
-        <a className="cd-link-btn" target="_blank" rel="noreferrer"
-          href={`${source.endpoint}/${record.id}/download?field=${link}`}>Download</a>
+    const button = (background) => ({
+      display: "inline-block", width: 84, padding: "6px 0", borderRadius: 6, background,
+      color: "#fff", fontSize: 13, fontWeight: 600, textAlign: "center", textDecoration: "none",
+    });
+    const short = { link_en: "EN", link_hi: "HI", gujarati_pdf: "GU", notification_pdf: "PDF" };
+
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {pdfs.map(([uploadKey, label, link]) => (
+          <div key={uploadKey} title={label}
+            style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
+            <strong style={{ width: 30, fontSize: 12 }}>{short[link]}</strong>
+            <a style={button("#1565c0")} href={pdfUrl(record[link])} target="_blank" rel="noreferrer">
+              View
+            </a>
+            <a style={button("#2e7d32")} target="_blank" rel="noreferrer"
+              href={`${source.endpoint}/${record.id}/download?field=${link}`}>
+              Download
+            </a>
+          </div>
+        ))}
       </div>
-    ));
+    );
   };
 
   return (
