@@ -241,7 +241,7 @@ const removeFiles = (files) =>
   Promise.all(files.filter((f) => f.cloudId).map((f) => destroyCloudFile(f.cloudId)));
 
 function localStoredFilename(value) {
-  const match = String(value ?? "").trim().match(/^\/circulars\/pdf\/([A-Za-z0-9-]+\.pdf)$/i);
+  const match = String(value ?? "").trim().match(/^\/(?:circulars|documents)\/pdf\/([A-Za-z0-9-]+\.pdf)$/i);
   return match ? match[1] : null;
 }
 
@@ -402,7 +402,20 @@ router.get("/:section/:id/download", loadConfig, async (req, res) => {
       });
     }
     if (!/^https?:\/\//i.test(value)) return res.status(404).json({ message: "PDF not found." });
-    return res.redirect(value.replace("/image/upload/", "/image/upload/fl_attachment/"));
+    // Fetch the file here, so the browser saves it instead of opening it
+    const drive = value.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
+    const source = drive ? `https://drive.google.com/uc?export=download&id=${drive[1]}` : value;
+    const remote = await fetch(source, { signal: AbortSignal.timeout(30000) });
+    const buffer = Buffer.from(await remote.arrayBuffer());
+
+    if (!remote.ok || buffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
+      return res.status(502).json({
+        message: `The saved link did not return a PDF file (status ${remote.status}).`,
+      });
+    }
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="document-${req.params.id}.pdf"`);
+    return res.send(buffer);
   } catch (error) {
     console.error("Download PDF error:", error);
     return serverError(res, "Unable to download PDF.");

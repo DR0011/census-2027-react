@@ -450,6 +450,27 @@ export default function CircularsDocuments() {
     }
   };
 
+  // Saves the file without opening a new tab
+  const downloadPdf = async (url, filename) => {
+    setError("");
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || `Request failed: ${response.status}`);
+      }
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(await response.blob());
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch (err) {
+      setError(`Unable to download PDF: ${err.message}`);
+    }
+  };
+
   const renderCell = (record, field, kind) => {
     if (kind === "date") return displayDate(record.date);
     if (kind !== "pdf") return record[field] || "-";
@@ -457,10 +478,6 @@ export default function CircularsDocuments() {
     const source = SECTIONS[record.section];
     const pdfs = source.uploads.filter(([, , link]) => record[link]);
     if (!pdfs.length) return "-";
-    const button = (background) => ({
-      display: "inline-block", width: 84, padding: "6px 0", borderRadius: 6, background,
-      color: "#fff", fontSize: 13, fontWeight: 600, textAlign: "center", textDecoration: "none",
-    });
     const short = { link_en: "EN", link_hi: "HI", gujarati_pdf: "GU", notification_pdf: "PDF" };
 
     return (
@@ -469,13 +486,16 @@ export default function CircularsDocuments() {
           <div key={uploadKey} title={label}
             style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
             <strong style={{ width: 30, fontSize: 12 }}>{short[link]}</strong>
-            <a style={button("#1565c0")} href={pdfUrl(record[link])} target="_blank" rel="noreferrer">
+            <a className="cd-link-btn" href={pdfUrl(record[link])} target="_blank" rel="noreferrer">
               View
             </a>
-            <a style={button("#2e7d32")} target="_blank" rel="noreferrer"
-              href={`${source.endpoint}/${record.id}/download?field=${link}`}>
+            <button type="button" className="cd-link-btn"
+              onClick={() => downloadPdf(
+                `${source.endpoint}/${record.id}/download?field=${link}`,
+                `${String(record.document_no || record.id).replace(/[^\w-]+/g, "_")}-${short[link]}.pdf`
+              )}>
               Download
-            </a>
+            </button>
           </div>
         ))}
       </div>
