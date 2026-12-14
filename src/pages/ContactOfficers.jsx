@@ -208,7 +208,7 @@ function ContactOfficers() {
     <div className="contact-page">
       <div className="contact-header">
         <div>
-          <h2>Contact Officers</h2>
+          <h2>Contact List</h2>
           <p>Contact details of Census Department Officers</p>
         </div>
         <div className="contact-header-actions">
