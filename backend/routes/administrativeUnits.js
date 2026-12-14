@@ -3,33 +3,48 @@ const express = require("express");
 const router = express.Router();
 const db = require("../db/db");
 
-const STATE = [["stsh2027", "State Code"], ["stname2027", "State / UT Name"]];
-const DISTRICT = [...STATE, ["revdtsh2027", "District Code"], ["dtname2027", "District Name"]];
-const SUB = [...DISTRICT, ["revsdsh2027", "Sub-District Code"], ["sdname2027", "Sub-District Name"]];
-const VT = [...SUB, ["revvtsh2027", "Village / Town Code"], ["vtname2027", "Village / Town Name"]];
-const VT_FULL = [...VT, ["vtcivic2027", "Civic Status"], ["vtru2027", "Type"], ["pop_2011", "Population 2011"]];
+// friendly headings; any column not listed here shows with its database name
+const TITLES = {
+  stsh2027: "State Code", stname2027: "State / UT Name",
+  revdtsh2027: "District Code", dtname2027: "District Name",
+  revsdsh2027: "Sub-District Code", sdname2027: "Sub-District Name",
+  revvtsh2027: "Village / Town Code", vtname2027: "Village / Town Name",
+  vtcivic2027: "Civic Status", vtru2027: "Type", pop_2011: "Population 2011",
+  ward2027: "Ward Code", vpname2027: "Ward Name",
+  hlb2027: "HLB No.", fullhlb2027: "Full HLB Code",
+  hlo_hh: "Households", hlo_pop: "Population",
+};
 const IS_VILLAGE = "vtcivic2027 IN ('RV', 'FV', 'UV')";
 
 // filters: how many of FILTERS apply to this level
 const LEVELS = {
-  state: { table: "xl_st2027", columns: STATE, filters: 0 },
-  district: { table: "xl_dt2027", columns: DISTRICT, filters: 1 },
-  subdistrict: { table: "xl_sd2027", columns: SUB, filters: 2 },
-  village: { table: "xl_vt2027", columns: VT_FULL, filters: 3, extra: IS_VILLAGE },
-  town: { table: "xl_vt2027", columns: VT_FULL, filters: 3, extra: `NOT ${IS_VILLAGE}` },
-  ward: { table: "xl_wd2027", columns: [...VT, ["ward2027", "Ward Code"], ["vpname2027", "Ward Name"]], filters: 4 },
-  hlb: {
-    table: "xl_hlb2027", filters: 5,
-    columns: [...VT, ["ward2027", "Ward Code"], ["hlb2027", "HLB No."], ["fullhlb2027", "Full HLB Code"],
-      ["hlo_hh", "Households"], ["hlo_pop", "Population"]],
-  },
+  state: { table: "xl_st2027", filters: 0 },
+  district: { table: "xl_dt2027", filters: 1 },
+  subdistrict: { table: "xl_sd2027", filters: 2 },
+  village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE },
+  town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE}` },
+  ward: { table: "xl_wd2027", filters: 4 },
+  hlb: { table: "xl_hlb2027", filters: 5 },
 };
 const FILTERS = [
   ["stateCode", "stsh2027"], ["districtCode", "revdtsh2027"], ["subdistrictCode", "revsdsh2027"],
   ["villageTownCode", "revvtsh2027"], ["wardCode", "ward2027"],
 ];
 
-function buildWhere(level, query) {
+// read every column of a table (cached; restart the server after changing a table)
+const columnCache = {};
+async function getColumns(table) {
+  if (!columnCache[table]) {
+    const [rows] = await db.query(`SHOW COLUMNS FROM \`${table}\``);
+    columnCache[table] = rows
+      .map((row) => row.Field.toLowerCase())
+      .filter((name) => name !== "row_id") // shown as Sr. No.
+      .map((name) => [name, TITLES[name] || name]);
+  }
+  return columnCache[table];
+}
+
+function buildWhere(level, query, columns) {
   const where = level.extra ? [level.extra] : [];
   const params = [];
   for (const [name, column] of FILTERS.slice(0, level.filters)) {
@@ -40,14 +55,15 @@ function buildWhere(level, query) {
   }
   const search = String(query.search || "").trim();
   if (search) {
-    where.push(`(${level.columns.map(([c]) => `${c} LIKE ?`).join(" OR ")})`);
-    params.push(...level.columns.map(() => `%${search}%`));
+    where.push(`(${columns.map(([c]) => `\`${c}\` LIKE ?`).join(" OR ")})`);
+    params.push(...columns.map(() => `%${search}%`));
   }
   return { clause: where.length ? `WHERE ${where.join(" AND ")}` : "", params };
 }
 
 async function count(level, query) {
-  const { clause, params } = buildWhere(level, query);
+  const columns = await getColumns(level.table);
+  const { clause, params } = buildWhere(level, query, columns);
   const [[row]] = await db.query(`SELECT COUNT(*) AS total FROM ${level.table} ${clause}`, params);
   return Number(row.total);
 }
@@ -75,18 +91,19 @@ router.get("/:level", async (req, res) => {
   if (!level) return res.status(404).json({ message: "Level not found." });
 
   try {
-    const { clause, params } = buildWhere(level, req.query);
-    const sort = level.columns.some(([c]) => c === req.query.sort) ? req.query.sort : "row_id";
+    const columns = await getColumns(level.table);
+    const { clause, params } = buildWhere(level, req.query, columns);
+    const sort = columns.some(([c]) => c === req.query.sort) ? req.query.sort : "row_id";
     const direction = req.query.dir === "desc" ? "DESC" : "ASC";
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = req.query.all === "1" ? "" : `LIMIT 50 OFFSET ${(page - 1) * 50}`;
-    const names = level.columns.map(([c]) => c).join(", ");
+    const names = columns.map(([c]) => `\`${c}\``).join(", ");
 
     const [data] = await db.query(
-      `SELECT row_id, ${names} FROM ${level.table} ${clause} ORDER BY ${sort} ${direction}, row_id ${limit}`,
+      `SELECT row_id, ${names} FROM ${level.table} ${clause} ORDER BY \`${sort}\` ${direction}, row_id ${limit}`,
       params
     );
-    res.json({ columns: level.columns, data, total: await count(level, req.query) });
+    res.json({ columns, data, total: await count(level, req.query) });
   } catch (error) {
     fail(res, error);
   }
