@@ -1,145 +1,92 @@
-
 import { useCallback, useEffect, useMemo, useState } from "react";
-
 import {
-  FaUserTie,
-  FaPhone,
-  FaWhatsapp,
-  FaEnvelope,
-  FaBuilding,
-  FaPlus,
-  FaEdit,
-  FaTrash,
-  FaSearch,
-  FaTimes,
-  FaSave,
-  FaSyncAlt
+  FaUserTie, FaPhone, FaWhatsapp, FaEnvelope, FaBuilding, FaPlus, FaEdit, FaTrash,
+  FaSearch, FaTimes, FaSave, FaSyncAlt, FaThLarge, FaList
 } from "react-icons/fa";
-
 import "./ContactOfficers.css";
+import "./ContactOfficersViews.css";
 
-// ==========================================
-// API CONFIGURATION
-// ==========================================
-
-
-// ==========================================
-// API CONFIGURATION
-// ==========================================
-
-const API_BASE = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
-).replace(/\/+$/, "");
-
-// Same API format as Administrative Units
+const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
 const API = `${API_BASE}/contact-officers`;
 
-// ==========================================
-// EMPTY FORM
-// ==========================================
+// name, label, input type, placeholder, max length
+const FIELDS = [
+  ["officername", "Officer Name", "text", "Enter officer name", 150],
+  ["designation", "Designation", "text", "Enter designation", 150],
+  ["officedesignation", "Office Designation", "text", "Enter office designation", 150],
+  ["phone", "Phone Number", "tel", "Enter 10 digit phone number", 10],
+  ["whatsapp", "WhatsApp Number", "tel", "Enter 10 digit WhatsApp number", 10],
+  ["email", "Email", "email", "Enter personal email", 150],
+  ["officeemail", "Office Email", "email", "Enter official email", 150]
+];
 
-const emptyForm = {
-  officername: "",
-  designation: "",
-  officedesignation: "",
-  phone: "",
-  whatsapp: "",
-  email: "",
-  officeemail: ""
+const emptyForm = Object.fromEntries(FIELDS.map(([name]) => [name, ""]));
+
+const CONTACTS = [
+  ["phone", <FaPhone />, "Call officer"],
+  ["whatsapp", <FaWhatsapp />, "WhatsApp officer"],
+  ["email", <FaEnvelope />, "Send email"],
+  ["officeemail", <FaBuilding />, "Send office email"]
+];
+
+const linkProps = (name, value) => {
+  if (name === "phone") return { href: `tel:${value}` };
+  if (name === "whatsapp") {
+    return {
+      href: `https://wa.me/${value.replace(/\D/g, "")}`,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      className: "whatsapp-link"
+    };
+  }
+  if (name === "email" || name === "officeemail") return { href: `mailto:${value}` };
+  return null;
 };
-
-// ==========================================
-// COMPONENT
-// ==========================================
 
 function ContactOfficers() {
   const [officers, setOfficers] = useState([]);
-
   const [form, setForm] = useState(emptyForm);
-
   const [search, setSearch] = useState("");
-
   const [editingId, setEditingId] = useState(null);
-
   const [showForm, setShowForm] = useState(false);
-
   const [loading, setLoading] = useState(true);
-
   const [saving, setSaving] = useState(false);
-
   const [deletingId, setDeletingId] = useState(null);
-
   const [error, setError] = useState("");
-
-  // ==========================================
-  // AUTH HEADERS
-  // ==========================================
+  const [view, setView] = useState(() => localStorage.getItem("contact_view") || "card");
+  const [sort, setSort] = useState({ key: "officername", dir: "asc" });
 
   const getHeaders = useCallback(() => {
     const token = localStorage.getItem("census_token");
-
     return {
       "Content-Type": "application/json",
-      ...(token
-        ? { Authorization: `Bearer ${token}` }
-        : {})
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
     };
   }, []);
 
-  // ==========================================
-  // FETCH OFFICERS
-  // ==========================================
+  const request = useCallback(async (url, options, fallback) => {
+    const response = await fetch(url, { ...options, headers: getHeaders() });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || fallback);
+    return result;
+  }, [getHeaders]);
 
   const fetchOfficers = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
-
-      const response = await fetch(API, {
-        method: "GET",
-        headers: getHeaders()
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.message || "Failed to load contact officers"
-        );
-      }
-
+      const result = await request(API, { method: "GET" }, "Failed to load contact officers");
       setOfficers(result.data || []);
-
     } catch (err) {
-      console.error("Fetch officers:", err);
-
       setError(err.message || "Failed to load contact officers");
-
     } finally {
       setLoading(false);
     }
-  }, [getHeaders]);
+  }, [request]);
 
   useEffect(() => {
     fetchOfficers();
   }, [fetchOfficers]);
-
-  // ==========================================
-  // FORM CHANGE
-  // ==========================================
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setForm((previous) => ({
-      ...previous,
-      [name]: value
-    }));
-  };
-
-  // ==========================================
-  // OPEN ADD FORM
-  // ==========================================
 
   const openAddForm = () => {
     setForm(emptyForm);
@@ -147,637 +94,292 @@ function ContactOfficers() {
     setShowForm(true);
   };
 
-  // ==========================================
-  // CLOSE FORM
-  // ==========================================
-
   const closeForm = () => {
     setForm(emptyForm);
     setEditingId(null);
     setShowForm(false);
   };
 
-  // ==========================================
-  // FORM VALIDATION
-  // ==========================================
-
   const validateForm = () => {
-    if (!form.officername.trim()) {
-      alert("Please enter officer name");
-      return false;
-    }
-
     const phoneRegex = /^[0-9]{10}$/;
-
-    if (form.phone && !phoneRegex.test(form.phone)) {
-      alert("Phone number must contain exactly 10 digits");
-      return false;
-    }
-
-    if (
-      form.whatsapp &&
-      !phoneRegex.test(form.whatsapp)
-    ) {
-      alert("WhatsApp number must contain exactly 10 digits");
-      return false;
-    }
-
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (form.email && !emailRegex.test(form.email)) {
-      alert("Please enter a valid personal email");
-      return false;
-    }
-
-    if (
-      form.officeemail &&
-      !emailRegex.test(form.officeemail)
-    ) {
-      alert("Please enter a valid office email");
-      return false;
-    }
-
-    return true;
+    const checks = [
+      [!form.officername.trim(), "Please enter officer name"],
+      [form.phone && !phoneRegex.test(form.phone), "Phone number must contain exactly 10 digits"],
+      [form.whatsapp && !phoneRegex.test(form.whatsapp), "WhatsApp number must contain exactly 10 digits"],
+      [form.email && !emailRegex.test(form.email), "Please enter a valid personal email"],
+      [form.officeemail && !emailRegex.test(form.officeemail), "Please enter a valid office email"]
+    ];
+    const failed = checks.find(([invalid]) => invalid);
+    if (failed) alert(failed[1]);
+    return !failed;
   };
-
-  // ==========================================
-  // SAVE / UPDATE OFFICER
-  // ==========================================
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (!validateForm()) return;
 
     try {
       setSaving(true);
-
-      const isEditing = Boolean(editingId);
-
-      const url = isEditing
-        ? `${API}/${editingId}`
-        : API;
-
-      const response = await fetch(url, {
-        method: isEditing ? "PUT" : "POST",
-
-        headers: getHeaders(),
-
-        body: JSON.stringify({
-          ...form,
-          officername: form.officername.trim(),
-          designation: form.designation.trim(),
-          officedesignation: form.officedesignation.trim(),
-          phone: form.phone.trim(),
-          whatsapp: form.whatsapp.trim(),
-          email: form.email.trim(),
-          officeemail: form.officeemail.trim()
-        })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.message || "Failed to save officer"
-        );
-      }
-
-      alert(
-        isEditing
-          ? "Officer updated successfully"
-          : "Officer added successfully"
+      const body = Object.fromEntries(FIELDS.map(([name]) => [name, form[name].trim()]));
+      await request(
+        editingId ? `${API}/${editingId}` : API,
+        { method: editingId ? "PUT" : "POST", body: JSON.stringify(body) },
+        "Failed to save officer"
       );
-
+      alert(editingId ? "Officer updated successfully" : "Officer added successfully");
       closeForm();
-
       await fetchOfficers();
-
     } catch (err) {
-      console.error("Save officer:", err);
-
       alert(err.message || "Something went wrong");
-
     } finally {
       setSaving(false);
     }
   };
 
-  // ==========================================
-  // EDIT OFFICER
-  // ==========================================
-
   const handleEdit = (officer) => {
-    setForm({
-      officername: officer.officername || "",
-      designation: officer.designation || "",
-      officedesignation: officer.officedesignation || "",
-      phone: officer.phone || "",
-      whatsapp: officer.whatsapp || "",
-      email: officer.email || "",
-      officeemail: officer.officeemail || ""
-    });
-
+    setForm(Object.fromEntries(FIELDS.map(([name]) => [name, officer[name] || ""])));
     setEditingId(officer.id);
     setShowForm(true);
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // ==========================================
-  // DELETE OFFICER
-  // ==========================================
-
   const handleDelete = async (id) => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this contact officer?"
-    );
-
-    if (!confirmDelete) return;
+    if (!window.confirm("Are you sure you want to delete this contact officer?")) return;
 
     try {
       setDeletingId(id);
-
-      const response = await fetch(`${API}/${id}`, {
-        method: "DELETE",
-        headers: getHeaders()
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.message || "Failed to delete officer"
-        );
-      }
-
+      await request(`${API}/${id}`, { method: "DELETE" }, "Failed to delete officer");
       alert("Officer deleted successfully");
-
       await fetchOfficers();
-
     } catch (err) {
-      console.error("Delete officer:", err);
-
       alert(err.message || "Delete failed");
-
     } finally {
       setDeletingId(null);
     }
   };
 
-  // ==========================================
-  // SEARCH FILTER
-  // ==========================================
+  const changeView = (next) => {
+    setView(next);
+    localStorage.setItem("contact_view", next);
+  };
 
-  const filteredOfficers = useMemo(() => {
+  // Click the same column again to reverse the order
+  const sortBy = (key) => {
+    setSort((previous) => ({
+      key,
+      dir: previous.key === key && previous.dir === "asc" ? "desc" : "asc"
+    }));
+  };
+
+  // Search, then sort. Empty values always stay last.
+  const visibleOfficers = useMemo(() => {
     const query = search.trim().toLowerCase();
+    const { key, dir } = sort;
 
-    if (!query) return officers;
+    return officers
+      .filter((officer) =>
+        FIELDS.some(([name]) => String(officer[name] || "").toLowerCase().includes(query))
+      )
+      .sort((a, b) => {
+        const first = String(a[key] || "");
+        const second = String(b[key] || "");
+        if (!first || !second) return Number(!first) - Number(!second);
+        const order = first.localeCompare(second, undefined, { numeric: true, sensitivity: "base" });
+        return dir === "asc" ? order : -order;
+      });
+  }, [officers, search, sort]);
 
-    return officers.filter((officer) => {
-      const searchable = [
-        officer.officername,
-        officer.designation,
-        officer.officedesignation,
-        officer.phone,
-        officer.whatsapp,
-        officer.email,
-        officer.officeemail
-      ];
+  const arrow = (key) => (sort.key !== key ? "↕" : sort.dir === "asc" ? "↑" : "↓");
 
-      return searchable.some((value) =>
-        String(value || "").toLowerCase().includes(query)
-      );
-    });
-  }, [officers, search]);
-
-  // ==========================================
-  // RENDER
-  // ==========================================
+  const renderActions = (officer) => (
+    <div className="officer-actions">
+      <button type="button" title="Edit Officer" onClick={() => handleEdit(officer)}>
+        <FaEdit />
+      </button>
+      <button type="button" title="Delete Officer" disabled={deletingId === officer.id}
+        onClick={() => handleDelete(officer.id)}>
+        <FaTrash />
+      </button>
+    </div>
+  );
 
   return (
     <div className="contact-page">
-
-      {/* PAGE HEADER */}
-
       <div className="contact-header">
-
         <div>
           <h2>Contact Officers</h2>
-
-          <p>
-            Contact details of Census Department Officers
-          </p>
+          <p>Contact details of Census Department Officers</p>
         </div>
-
         <div className="contact-header-actions">
-
-          <button
-            type="button"
-            className="refresh-contact-btn"
-            onClick={fetchOfficers}
-            disabled={loading}
-            title="Refresh"
-          >
+          <button type="button" className="refresh-contact-btn" onClick={fetchOfficers}
+            disabled={loading} title="Refresh">
             <FaSyncAlt />
           </button>
-
-          <button
-            type="button"
-            className="add-contact-btn"
-            onClick={openAddForm}
-          >
-            <FaPlus />
-            Add Officer
+          <button type="button" className="add-contact-btn" onClick={openAddForm}>
+            <FaPlus /> Add Officer
           </button>
-
         </div>
-
       </div>
 
-      {/* ADD / EDIT FORM */}
-
       {showForm && (
-        <form
-          className="contact-form"
-          onSubmit={handleSubmit}
-        >
-
+        <form className="contact-form" onSubmit={handleSubmit}>
           <div className="form-heading">
-
             <div>
-              <h3>
-                {editingId
-                  ? "Edit Contact Officer"
-                  : "Add Contact Officer"}
-              </h3>
-
-              <p>
-                Enter officer contact information below.
-              </p>
+              <h3>{editingId ? "Edit Contact Officer" : "Add Contact Officer"}</h3>
+              <p>Enter officer contact information below.</p>
             </div>
-
-            <button
-              type="button"
-              className="close-form-btn"
-              onClick={closeForm}
-              title="Close"
-            >
+            <button type="button" className="close-form-btn" onClick={closeForm} title="Close">
               <FaTimes />
             </button>
-
           </div>
 
           <div className="contact-form-grid">
-
-            <div className="contact-field">
-              <label>Officer Name *</label>
-
-              <input
-                type="text"
-                name="officername"
-                value={form.officername}
-                onChange={handleChange}
-                placeholder="Enter officer name"
-                maxLength={150}
-                required
-              />
-            </div>
-
-            <div className="contact-field">
-              <label>Designation</label>
-
-              <input
-                type="text"
-                name="designation"
-                value={form.designation}
-                onChange={handleChange}
-                placeholder="Enter designation"
-                maxLength={150}
-              />
-            </div>
-
-            <div className="contact-field">
-              <label>Office Designation</label>
-
-              <input
-                type="text"
-                name="officedesignation"
-                value={form.officedesignation}
-                onChange={handleChange}
-                placeholder="Enter office designation"
-                maxLength={150}
-              />
-            </div>
-
-            <div className="contact-field">
-              <label>Phone Number</label>
-
-              <input
-                type="tel"
-                name="phone"
-                value={form.phone}
-                onChange={handleChange}
-                placeholder="Enter 10 digit phone number"
-                maxLength={10}
-              />
-            </div>
-
-            <div className="contact-field">
-              <label>WhatsApp Number</label>
-
-              <input
-                type="tel"
-                name="whatsapp"
-                value={form.whatsapp}
-                onChange={handleChange}
-                placeholder="Enter 10 digit WhatsApp number"
-                maxLength={10}
-              />
-            </div>
-
-            <div className="contact-field">
-              <label>Email</label>
-
-              <input
-                type="email"
-                name="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder="Enter personal email"
-                maxLength={150}
-              />
-            </div>
-
-            <div className="contact-field">
-              <label>Office Email</label>
-
-              <input
-                type="email"
-                name="officeemail"
-                value={form.officeemail}
-                onChange={handleChange}
-                placeholder="Enter official email"
-                maxLength={150}
-              />
-            </div>
-
+            {FIELDS.map(([name, label, type, placeholder, maxLength]) => (
+              <div className="contact-field" key={name}>
+                <label>{label}{name === "officername" ? " *" : ""}</label>
+                <input type={type} name={name} value={form[name]} placeholder={placeholder}
+                  maxLength={maxLength} required={name === "officername"}
+                  onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
+              </div>
+            ))}
           </div>
 
           <div className="contact-form-actions">
-
-            <button
-              type="submit"
-              className="add-contact-btn"
-              disabled={saving}
-            >
-              <FaSave />
-
-              {saving
-                ? "Saving..."
-                : editingId
-                  ? "Update Officer"
-                  : "Save Officer"}
+            <button type="submit" className="add-contact-btn" disabled={saving}>
+              <FaSave /> {saving ? "Saving..." : editingId ? "Update Officer" : "Save Officer"}
             </button>
-
-            <button
-              type="button"
-              className="cancel-contact-btn"
-              onClick={closeForm}
-              disabled={saving}
-            >
+            <button type="button" className="cancel-contact-btn" onClick={closeForm} disabled={saving}>
               Cancel
             </button>
-
           </div>
-
         </form>
       )}
 
-      {/* SEARCH */}
-
       <div className="contact-search">
-
         <FaSearch />
-
-        <input
-          type="text"
-          placeholder="Search officer name, designation, phone or email..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-
+        <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search officer name, designation, phone or email..." />
         {search && (
-          <button
-            type="button"
-            onClick={() => setSearch("")}
-            className="clear-search-btn"
-            title="Clear search"
-          >
+          <button type="button" onClick={() => setSearch("")} className="clear-search-btn" title="Clear search">
             <FaTimes />
           </button>
         )}
-
       </div>
 
-      {/* TOTAL COUNT */}
+      <div className="contact-toolbar">
+        <div className="contact-sort">
+          <label htmlFor="contact-sort">Sort by</label>
+          <select id="contact-sort" value={sort.key}
+            onChange={(e) => setSort({ ...sort, key: e.target.value })}>
+            {FIELDS.map(([name, label]) => <option key={name} value={name}>{label}</option>)}
+          </select>
+          <button type="button" onClick={() => sortBy(sort.key)} title="Reverse order">
+            {sort.dir === "asc" ? "↑ Ascending" : "↓ Descending"}
+          </button>
+        </div>
+
+        <div className="contact-view-toggle">
+          {[["card", "Cards", <FaThLarge />], ["list", "List", <FaList />]].map(([key, label, icon]) => (
+            <button key={key} type="button" className={view === key ? "active" : ""}
+              aria-pressed={view === key} onClick={() => changeView(key)}>
+              {icon} {label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="contact-count">
-        <span>
-          Total Officers: <strong>{officers.length}</strong>
-        </span>
-
-        <span>
-          Showing: <strong>{filteredOfficers.length}</strong>
-        </span>
+        <span>Total Officers: <strong>{officers.length}</strong></span>
+        <span>Showing: <strong>{visibleOfficers.length}</strong></span>
       </div>
-
-      {/* ERROR */}
 
       {error && (
         <div className="contact-error">
           {error}
-
-          <button onClick={fetchOfficers}>
-            Retry
-          </button>
+          <button onClick={fetchOfficers}>Retry</button>
         </div>
       )}
-
-      {/* LOADING */}
 
       {loading ? (
-        <div className="contact-loading">
-          Loading contact officers...
-        </div>
+        <div className="contact-loading">Loading contact officers...</div>
+      ) : view === "list" ? (
+        visibleOfficers.length > 0 && (
+          <div className="officer-table-wrap">
+            <table className="officer-table">
+              <thead>
+                <tr>
+                  <th>Sr. No.</th>
+                  {FIELDS.map(([name, label]) => (
+                    <th key={name}>
+                      <button type="button" onClick={() => sortBy(name)}>{label} {arrow(name)}</button>
+                    </th>
+                  ))}
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleOfficers.map((officer, index) => (
+                  <tr key={officer.id}>
+                    <td>{index + 1}</td>
+                    {FIELDS.map(([name]) => {
+                      const value = String(officer[name] || "");
+                      const link = value && linkProps(name, value);
+                      return <td key={name}>{link ? <a {...link}>{value}</a> : value || "-"}</td>;
+                    })}
+                    <td>{renderActions(officer)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
       ) : (
-
-        /* OFFICER CARDS */
-
         <div className="officer-grid">
-
-          {filteredOfficers.map((officer) => (
-
-            <div
-              className="officer-card"
-              key={officer.id}
-            >
-
-              {/* CARD HEADER */}
-
+          {visibleOfficers.map((officer) => (
+            <div className="officer-card" key={officer.id}>
               <div className="officer-card-header">
-
-                <div className="officer-avatar">
-                  <FaUserTie />
-                </div>
-
+                <div className="officer-avatar"><FaUserTie /></div>
                 <div className="officer-title">
-
                   <h3>{officer.officername}</h3>
-
-                  <p>
-                    {officer.designation || "Officer"}
-                  </p>
-
+                  <p>{officer.designation || "Officer"}</p>
                 </div>
-
-                <div className="officer-actions">
-
-                  <button
-                    type="button"
-                    title="Edit Officer"
-                    onClick={() => handleEdit(officer)}
-                  >
-                    <FaEdit />
-                  </button>
-
-                  <button
-                    type="button"
-                    title="Delete Officer"
-                    disabled={deletingId === officer.id}
-                    onClick={() => handleDelete(officer.id)}
-                  >
-                    <FaTrash />
-                  </button>
-
-                </div>
-
+                {renderActions(officer)}
               </div>
-
-              {/* OFFICE DETAILS */}
 
               <div className="officer-office">
-
                 <FaBuilding />
-
-                <span>
-                  {officer.officedesignation ||
-                    "Office not specified"}
-                </span>
-
+                <span>{officer.officedesignation || "Office not specified"}</span>
               </div>
-
-              {/* CONTACT DETAILS */}
 
               <div className="officer-details">
-
-                {officer.phone && (
-                  <a
-                    href={`tel:${officer.phone}`}
-                    title="Call officer"
-                  >
-                    <FaPhone />
-                    <span>{officer.phone}</span>
+                {CONTACTS.map(([name, icon, title]) => officer[name] && (
+                  <a key={name} title={title} {...linkProps(name, String(officer[name]))}>
+                    {icon}
+                    <span>{officer[name]}</span>
                   </a>
+                ))}
+                {!CONTACTS.some(([name]) => officer[name]) && (
+                  <p className="no-contact-details">No contact details available</p>
                 )}
-
-                {officer.whatsapp && (
-                  <a
-                    href={`https://wa.me/${officer.whatsapp.replace(/\D/g, "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="WhatsApp officer"
-                    className="whatsapp-link"
-                  >
-                    <FaWhatsapp />
-                    <span>{officer.whatsapp}</span>
-                  </a>
-                )}
-
-                {officer.email && (
-                  <a
-                    href={`mailto:${officer.email}`}
-                    title="Send email"
-                  >
-                    <FaEnvelope />
-                    <span>{officer.email}</span>
-                  </a>
-                )}
-
-                {officer.officeemail && (
-                  <a
-                    href={`mailto:${officer.officeemail}`}
-                    title="Send office email"
-                  >
-                    <FaBuilding />
-                    <span>{officer.officeemail}</span>
-                  </a>
-                )}
-
-                {!officer.phone &&
-                  !officer.whatsapp &&
-                  !officer.email &&
-                  !officer.officeemail && (
-                    <p className="no-contact-details">
-                      No contact details available
-                    </p>
-                  )}
-
               </div>
-
             </div>
-
           ))}
-
         </div>
-
       )}
 
-      {/* EMPTY STATE */}
-
-      {!loading &&
-        !error &&
-        filteredOfficers.length === 0 && (
-
-          <div className="no-officers">
-
-            <FaUserTie />
-
-            <h3>No Contact Officers Found</h3>
-
-            <p>
-              {search
-                ? "Try another search keyword."
-                : "Click Add Officer to create your first contact."}
-            </p>
-
-            {!search && (
-              <button
-                className="add-contact-btn"
-                onClick={openAddForm}
-              >
-                <FaPlus />
-                Add Officer
-              </button>
-            )}
-
-          </div>
-
-        )}
-
+      {!loading && !error && visibleOfficers.length === 0 && (
+        <div className="no-officers">
+          <FaUserTie />
+          <h3>No Contact Officers Found</h3>
+          <p>{search ? "Try another search keyword." : "Click Add Officer to create your first contact."}</p>
+          {!search && (
+            <button className="add-contact-btn" onClick={openAddForm}>
+              <FaPlus /> Add Officer
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

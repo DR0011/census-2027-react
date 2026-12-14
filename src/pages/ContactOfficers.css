@@ -1,515 +1,79 @@
-
-/* =====================================
-   CONTACT OFFICERS PAGE
-===================================== */
-
-.contact-page {
-  padding: 24px;
-  min-height: 100vh;
-  background: #eef4fb;
-  box-sizing: border-box;
-}
-
-/* PAGE HEADER */
-
-.contact-header {
+.contact-toolbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 15px;
-  margin-bottom: 22px;
+  gap: 12px;
+  margin: 12px 0;
 }
 
-.contact-header h2 {
-  margin: 0 0 6px;
-  color: #17365d;
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.contact-header p {
-  margin: 0;
-  color: #64748b;
-  font-size: 14px;
-}
-
-.contact-header-actions {
+.contact-sort,
+.contact-view-toggle {
   display: flex;
-  gap: 10px;
   align-items: center;
+  gap: 8px;
 }
 
-/* BUTTONS */
-
-.add-contact-btn {
-  background: #17365d;
-  color: white;
-  border: none;
-  padding: 11px 18px;
-  border-radius: 6px;
-  cursor: pointer;
+.contact-sort select,
+.contact-sort button,
+.contact-view-toggle button {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  transition: 0.2s;
-}
-
-.add-contact-btn:hover {
-  background: #244c7d;
-}
-
-.add-contact-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.refresh-contact-btn {
-  height: 40px;
-  width: 42px;
+  gap: 6px;
+  padding: 8px 14px;
   border: 1px solid #cbd5e1;
-  background: white;
-  color: #17365d;
-  border-radius: 6px;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e293b;
   cursor: pointer;
 }
 
-.refresh-contact-btn:hover {
-  background: #e2eaf4;
+.contact-view-toggle button.active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #fff;
 }
 
-/* =====================================
-   SEARCH
-===================================== */
-
-.contact-search {
-  background: white;
-  border: 1px solid #dbe4ef;
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 15px;
-  margin-bottom: 18px;
-  color: #64748b;
-}
-
-.contact-search input {
-  width: 100%;
-  border: none;
-  outline: none;
-  font-size: 14px;
-  background: transparent;
-  color: #334155;
-}
-
-.clear-search-btn {
-  border: none;
-  background: transparent;
-  color: #64748b;
-  cursor: pointer;
-}
-
-/* =====================================
-   COUNTS
-===================================== */
-
-.contact-count {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 17px;
-  color: #475569;
-  font-size: 14px;
-}
-
-.contact-count strong {
-  color: #17365d;
-}
-
-/* =====================================
-   ADD / EDIT FORM
-===================================== */
-
-.contact-form {
-  background: white;
-  border: 1px solid #dce5ef;
-  border-top: 4px solid #17365d;
-  border-radius: 9px;
-  padding: 22px;
-  margin-bottom: 22px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-.form-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 22px;
-}
-
-.form-heading h3 {
-  margin: 0 0 6px;
-  color: #17365d;
-  font-size: 19px;
-}
-
-.form-heading p {
-  margin: 0;
-  font-size: 13px;
-  color: #64748b;
-}
-
-.close-form-btn {
-  background: #f1f5f9;
-  border: none;
-  color: #475569;
-  width: 34px;
-  height: 34px;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-.close-form-btn:hover {
-  background: #e2e8f0;
-}
-
-.contact-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.contact-field {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-}
-
-.contact-field label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #334155;
-}
-
-.contact-field input {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 43px;
-  padding: 10px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 5px;
-  font-size: 14px;
-  outline: none;
-  color: #334155;
-  background: white;
-}
-
-.contact-field input:focus {
-  border-color: #17365d;
-  box-shadow: 0 0 0 2px rgba(23, 54, 93, 0.1);
-}
-
-.contact-field input::placeholder {
-  color: #94a3b8;
-}
-
-.contact-form-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 22px;
-}
-
-.cancel-contact-btn {
-  background: #64748b;
-  color: white;
-  border: none;
-  padding: 11px 20px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.cancel-contact-btn:hover {
-  background: #475569;
-}
-
-.cancel-contact-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* =====================================
-   OFFICER CARDS
-===================================== */
-
-.officer-grid {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(min(100%, 300px), 1fr)
-  );
-  gap: 20px;
-}
-
-.officer-card {
-  background: white;
-  border: 1px solid #dce5ef;
+.officer-table-wrap {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
-  padding: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  transition: transform 0.2s, box-shadow 0.2s;
-  min-width: 0;
 }
 
-.officer-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.09);
-}
-
-/* CARD HEADER */
-
-.officer-card-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 17px;
-}
-
-.officer-avatar {
-  min-width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: #e8f0fa;
-  color: #17365d;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 21px;
-}
-
-.officer-title {
-  flex: 1;
-  min-width: 0;
-}
-
-.officer-title h3 {
-  font-size: 16px;
-  color: #17365d;
-  margin: 0 0 5px;
-  overflow-wrap: anywhere;
-}
-
-.officer-title p {
-  color: #64748b;
-  font-size: 13px;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-/* CARD ACTIONS */
-
-.officer-actions {
-  display: flex;
-  gap: 7px;
-}
-
-.officer-actions button {
-  border: none;
-  background: #f1f5f9;
-  color: #17365d;
-  padding: 9px;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-.officer-actions button:hover {
-  background: #e2e8f0;
-}
-
-.officer-actions button:last-child {
-  color: #dc2626;
-}
-
-.officer-actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* OFFICE */
-
-.officer-office {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  color: #475569;
+.officer-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #1e293b;
   font-size: 14px;
-  padding: 13px 0;
-  border-top: 1px solid #e2e8f0;
+}
+
+.officer-table th,
+.officer-table td {
+  padding: 10px 14px;
+  text-align: left;
+  white-space: nowrap;
   border-bottom: 1px solid #e2e8f0;
 }
 
-.officer-office svg {
-  color: #17365d;
-  margin-top: 2px;
-  min-width: 15px;
+.officer-table th {
+  background: #f1f5f9;
 }
 
-/* CONTACT DETAILS */
-
-.officer-details {
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-  padding-top: 16px;
-}
-
-.officer-details a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #334155;
-  text-decoration: none;
-  font-size: 13px;
-  min-width: 0;
-}
-
-.officer-details a span {
-  overflow-wrap: anywhere;
-}
-
-.officer-details a:hover {
-  color: #17365d;
-  text-decoration: underline;
-}
-
-.officer-details a svg {
-  min-width: 15px;
-  color: #17365d;
-}
-
-.officer-details .whatsapp-link svg {
-  color: #16a34a;
-}
-
-.no-contact-details {
-  font-size: 13px;
-  color: #94a3b8;
-  margin: 0;
-}
-
-/* =====================================
-   LOADING / EMPTY / ERROR
-===================================== */
-
-.contact-loading {
-  background: white;
-  padding: 35px;
-  text-align: center;
-  color: #64748b;
-  border-radius: 8px;
-}
-
-.no-officers {
-  background: white;
-  padding: 40px 20px;
-  text-align: center;
-  color: #64748b;
-  border-radius: 8px;
-}
-
-.no-officers > svg {
-  font-size: 35px;
-  color: #94a3b8;
-}
-
-.no-officers h3 {
-  color: #17365d;
-}
-
-.no-officers p {
-  font-size: 14px;
-  margin-bottom: 20px;
-}
-
-.no-officers .add-contact-btn {
-  margin: auto;
-}
-
-.contact-error {
-  background: #fef2f2;
-  color: #b91c1c;
-  padding: 15px;
-  border-radius: 7px;
-  margin-bottom: 18px;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.contact-error button {
-  border: none;
-  background: transparent;
-  color: #991b1b;
+.officer-table th button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
   font-weight: 600;
+  color: inherit;
   cursor: pointer;
 }
 
-/* =====================================
-   RESPONSIVE DESIGN
-===================================== */
-
-@media (max-width: 768px) {
-  .contact-page {
-    padding: 16px;
-  }
-
-  .contact-header {
-    align-items: flex-start;
-  }
-
-  .contact-header h2 {
-    font-size: 21px;
-  }
-
-  .officer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
+.officer-table tbody tr:hover {
+  background: #f8fafc;
 }
 
-@media (max-width: 600px) {
-  .contact-page {
-    padding: 12px;
-  }
-
-  .contact-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .contact-header-actions {
-    width: 100%;
-  }
-
-  .contact-header-actions .add-contact-btn {
-    flex: 1;
-  }
-
-  .contact-form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .officer-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .contact-count {
-    font-size: 12px;
-  }
-
-  .contact-form {
-    padding: 16px;
-  }
+.officer-table a {
+  color: #1d4ed8;
 }
