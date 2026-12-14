@@ -120,6 +120,16 @@ function pdfUrl(value) {
   return `${API_BASE}/${value.replace(/^\//, "")}`;
 }
 
+// Always returns a list, so a wrong API reply shows an error instead of a crash
+function toRows(response) {
+  const boxes = [response, response?.data, response?.result];
+  const list = boxes
+    .flatMap((box) => [box, box?.data, box?.records, box?.rows, box?.circulars, box?.documents, box?.notifications])
+    .find(Array.isArray);
+  if (!list) throw new Error("API did not return a list. Check VITE_API_URL.");
+  return list;
+}
+
 function normalize(row, config) {
   const out = { ...row, id: Number(row.id) || null };
   if (row.circular_date) out.circular_date = toInputDate(row.circular_date);
@@ -293,8 +303,8 @@ export default function CircularsDocuments() {
     setError("");
     await Promise.all(Object.entries(SECTIONS).map(async ([key, item]) => {
       try {
-        const rows = await apiRequest(item.endpoint);
-        setData((prev) => ({ ...prev, [key]: rows.map((row) => normalize(row, item)) }));
+        const rows = toRows(await apiRequest(item.endpoint)).map((row) => normalize(row, item));
+        setData((prev) => ({ ...prev, [key]: rows }));
       } catch (err) {
         setError(`Unable to load ${item.tabLabel}: ${err.message}`);
       }
