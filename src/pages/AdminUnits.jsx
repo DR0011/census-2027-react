@@ -31,7 +31,7 @@ export default function AdminUnits() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({ sort: "", dir: "asc" });
   const [page, setPage] = useState(1);
-  const [counts, setCounts] = useState({});
+  const [counts, setCounts] = useState([]);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -42,9 +42,13 @@ export default function AdminUnits() {
 
   useEffect(() => {
     const controller = new AbortController();
-    getJson(`${API_URL}/counts?${scopeQuery}`, controller.signal)
-      .then(setCounts)
-      .catch(() => {});
+    const params = [...new URLSearchParams(scopeQuery)];
+    // [all India, inside state, inside district, inside sub-district, ...]
+    const requests = Array.from({ length: params.length + 1 }, (_, i) =>
+      getJson(`${API_URL}/counts?${new URLSearchParams(params.slice(0, i))}`, controller.signal)
+    );
+    setCounts([]);
+    Promise.all(requests).then(setCounts).catch(() => {});
     return () => controller.abort();
   }, [scopeQuery]);
 
@@ -65,7 +69,7 @@ export default function AdminUnits() {
 
   const open = (nextLevel, nextPath = path) => {
     setLevel(nextLevel);
-    setPath(nextPath);
+    setPath(nextPath.slice(0, (DEPTH[nextLevel] ?? 6) - 1));
     setSearch("");
     setSort({ sort: "", dir: "asc" });
     setPage(1);
@@ -111,13 +115,6 @@ export default function AdminUnits() {
     setSaving(false);
   };
 
-  const selectedName = (key) => {
-    const i = DEPTH[key] - 1;
-    const item = path[i];
-    if (!item || ((key === "village" || key === "town") && item.from !== key)) return "";
-    return item.name;
-  };
-
   const pages = result ? Math.max(1, Math.ceil(result.total / 50)) : 1;
 
   return (
@@ -139,13 +136,13 @@ export default function AdminUnits() {
 
       <div className="count-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" }}>
         {BOXES.map(([key, label]) => {
-          const name = key === "hlb" ? "" : selectedName(key);
+          // count inside the selection above this box
+          const depth = Math.min((DEPTH[key] ?? 6) - 1, path.length);
           return (
             <button key={key} type="button" onClick={() => open(key)}
-              className={`count-box ${level === key ? "active-box" : ""} ${name ? "has-selection" : ""}`}>
+              className={`count-box ${level === key ? "active-box" : ""}`}>
               <span className="count-box-label">{label}</span>
-              <span className={name ? "count-box-selected" : "count-box-name"}>{name || `Select ${label}`}</span>
-              {!(key === "state" && name) && <strong>{counts[key] ?? "..."}</strong>}
+              <strong>{counts[depth]?.[key] ?? "..."}</strong>
             </button>
           );
         })}
