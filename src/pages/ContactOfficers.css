@@ -1,5 +1,5 @@
 .contact-page {
-  --blue: #1d4ed8;
+  --navy: #17365d;
   --ink: #1e293b;
   --muted: #64748b;
   --line: #e2e8f0;
@@ -80,11 +80,10 @@
 
 .contact-page .add-contact-btn,
 .contact-page .contact-view-toggle button.active {
-  background: var(--blue);
-  border-color: var(--blue);
+  background: var(--navy);
+  border-color: var(--navy);
   color: #fff;
 }
-
 /* Form */
 .contact-form {
   background: #fff;
