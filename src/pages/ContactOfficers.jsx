@@ -1,36 +1,37 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FaUserTie, FaPhone, FaWhatsapp, FaEnvelope, FaBuilding, FaPlus, FaEdit, FaTrash,
-  FaSearch, FaTimes, FaSave, FaSyncAlt, FaThLarge, FaList
+  FaSearch, FaTimes, FaSave, FaThLarge, FaList, FaMapMarkerAlt
 } from "react-icons/fa";
 import "./ContactOfficers.css";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
 const API = `${API_BASE}/contact-officers`;
 
-// name, label, input type, placeholder, max length
+// name = database column, label, input type, placeholder, max length
 const FIELDS = [
-  ["officername", "Officer Name", "text", "Enter officer name", 150],
-  ["designation", "Designation", "text", "Enter designation", 150],
-  ["officedesignation", "Office Designation", "text", "Enter office designation", 150],
-  ["phone", "Phone Number", "tel", "Enter 10 digit phone number", 10],
-  ["whatsapp", "WhatsApp Number", "tel", "Enter 10 digit WhatsApp number", 10],
-  ["email", "Email", "email", "Enter personal email", 150],
-  ["officeemail", "Office Email", "email", "Enter official email", 150]
+  ["Name", "Name", "text", "Enter name", 150],
+  ["Designation", "Designation", "text", "Enter designation", 150],
+  ["Census Designation", "Census Designation", "text", "Enter census designation", 150],
+  ["District", "District", "text", "Enter district", 150],
+  ["Mobile Number", "Mobile Number", "tel", "Enter 10 digit mobile number", 10],
+  ["WhatsApp Number", "WhatsApp Number", "tel", "Enter 10 digit WhatsApp number", 10],
+  ["Official mail ID", "Official mail ID", "email", "Enter official mail ID", 150],
+  ["Personal Gmail ID", "Personal Gmail ID", "email", "Enter personal Gmail ID", 150]
 ];
 
 const emptyForm = Object.fromEntries(FIELDS.map(([name]) => [name, ""]));
 
 const CONTACTS = [
-  ["phone", <FaPhone />, "Call officer"],
-  ["whatsapp", <FaWhatsapp />, "WhatsApp officer"],
-  ["email", <FaEnvelope />, "Send email"],
-  ["officeemail", <FaBuilding />, "Send office email"]
+  ["Mobile Number", <FaPhone />, "Call mobile number"],
+  ["WhatsApp Number", <FaWhatsapp />, "WhatsApp"],
+  ["Official mail ID", <FaBuilding />, "Send mail to official mail ID"],
+  ["Personal Gmail ID", <FaEnvelope />, "Send mail to personal Gmail ID"]
 ];
 
 const linkProps = (name, value) => {
-  if (name === "phone") return { href: `tel:${value}` };
-  if (name === "whatsapp") {
+  if (name === "Mobile Number") return { href: `tel:${value}` };
+  if (name === "WhatsApp Number") {
     return {
       href: `https://wa.me/${value.replace(/\D/g, "")}`,
       target: "_blank",
@@ -38,7 +39,7 @@ const linkProps = (name, value) => {
       className: "whatsapp-link"
     };
   }
-  if (name === "email" || name === "officeemail") return { href: `mailto:${value}` };
+  if (name === "Official mail ID" || name === "Personal Gmail ID") return { href: `mailto:${value}` };
   return null;
 };
 
@@ -53,7 +54,7 @@ function ContactOfficers() {
   const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState("");
   const [view, setView] = useState(() => localStorage.getItem("contact_view") || "card");
-  const [sort, setSort] = useState({ key: "officername", dir: "asc" });
+  const [sort, setSort] = useState({ key: "Name", dir: "asc" });
 
   const getHeaders = useCallback(() => {
     const token = localStorage.getItem("census_token");
@@ -103,11 +104,11 @@ function ContactOfficers() {
     const phoneRegex = /^[0-9]{10}$/;
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const checks = [
-      [!form.officername.trim(), "Please enter officer name"],
-      [form.phone && !phoneRegex.test(form.phone), "Phone number must contain exactly 10 digits"],
-      [form.whatsapp && !phoneRegex.test(form.whatsapp), "WhatsApp number must contain exactly 10 digits"],
-      [form.email && !emailRegex.test(form.email), "Please enter a valid personal email"],
-      [form.officeemail && !emailRegex.test(form.officeemail), "Please enter a valid office email"]
+      [!form["Name"].trim(), "Please enter name"],
+      [form["Mobile Number"] && !phoneRegex.test(form["Mobile Number"]), "Mobile Number must contain exactly 10 digits"],
+      [form["WhatsApp Number"] && !phoneRegex.test(form["WhatsApp Number"]), "WhatsApp Number must contain exactly 10 digits"],
+      [form["Official mail ID"] && !emailRegex.test(form["Official mail ID"]), "Please enter a valid Official mail ID"],
+      [form["Personal Gmail ID"] && !emailRegex.test(form["Personal Gmail ID"]), "Please enter a valid Personal Gmail ID"]
     ];
     const failed = checks.find(([invalid]) => invalid);
     if (failed) alert(failed[1]);
@@ -211,10 +212,6 @@ function ContactOfficers() {
           <p>Contact details of Census Department Officers</p>
         </div>
         <div className="contact-header-actions">
-          {/* <button type="button" className="refresh-contact-btn" onClick={fetchOfficers}
-            disabled={loading} title="Refresh">
-            <FaSyncAlt />
-          </button> */}
           <button type="button" className="add-contact-btn" onClick={openAddForm}>
             <FaPlus /> Add Officer
           </button>
@@ -236,9 +233,9 @@ function ContactOfficers() {
           <div className="contact-form-grid">
             {FIELDS.map(([name, label, type, placeholder, maxLength]) => (
               <div className="contact-field" key={name}>
-                <label>{label}{name === "officername" ? " *" : ""}</label>
+                <label>{label}{name === "Name" ? " *" : ""}</label>
                 <input type={type} name={name} value={form[name]} placeholder={placeholder}
-                  maxLength={maxLength} required={name === "officername"}
+                  maxLength={maxLength} required={name === "Name"}
                   onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
               </div>
             ))}
@@ -258,7 +255,7 @@ function ContactOfficers() {
       <div className="contact-search">
         <FaSearch />
         <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search officer name, designation, phone or email..." />
+          placeholder="Search name, designation, district, mobile number or mail ID..." />
         {search && (
           <button type="button" onClick={() => setSearch("")} className="clear-search-btn" title="Clear search">
             <FaTimes />
@@ -329,16 +326,23 @@ function ContactOfficers() {
               <div className="officer-card-header">
                 <div className="officer-avatar"><FaUserTie /></div>
                 <div className="officer-title">
-                  <h3>{officer.officername}</h3>
-                  <p>{officer.designation || "Officer"}</p>
+                  <h3>{officer["Name"]}</h3>
+                  <p>{officer["Designation"] || "Officer"}</p>
                 </div>
                 {renderActions(officer)}
               </div>
 
               <div className="officer-office">
                 <FaBuilding />
-                <span>{officer.officedesignation || "Office not specified"}</span>
+                <span>{officer["Census Designation"] || "Census designation not specified"}</span>
               </div>
+
+              {officer["District"] && (
+                <div className="officer-office">
+                  <FaMapMarkerAlt />
+                  <span>{officer["District"]}</span>
+                </div>
+              )}
 
               <div className="officer-details">
                 {CONTACTS.map(([name, icon, title]) => officer[name] && (

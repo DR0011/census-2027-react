@@ -1,7 +1,34 @@
-
 const express = require("express");
 const router = express.Router();
 const db = require("../db/db");
+
+// Database columns, in the same order as the form.
+// These names have spaces, so they are always wrapped in backticks in SQL.
+const COLUMNS = [
+  "Name",
+  "Designation",
+  "Census Designation",
+  "District",
+  "Mobile Number",
+  "WhatsApp Number",
+  "Official mail ID",
+  "Personal Gmail ID",
+];
+
+const columnList = COLUMNS.map((c) => `\`${c}\``).join(", ");
+
+// Read the 8 values from the request body: trimmed text, or null when empty.
+const readValues = (body) =>
+  COLUMNS.map((column) => {
+    const value = body[column];
+    return typeof value === "string" && value.trim() ? value.trim() : null;
+  });
+
+const hasName = (body) =>
+  typeof body.Name === "string" && body.Name.trim().length > 0;
+
+const errorDetails = (error) =>
+  process.env.NODE_ENV === "production" ? undefined : error.message;
 
 // ==========================================
 // TEST CONTACT OFFICERS API
@@ -16,7 +43,6 @@ router.get("/test", (req, res) => {
 // ==========================================
 // GET ALL CONTACT OFFICERS
 // ==========================================
-
 router.get("/", async (req, res) => {
   try {
     const [rows] = await db.query(
@@ -41,52 +67,22 @@ router.get("/", async (req, res) => {
   }
 });
 
-
 // ==========================================
 // ADD CONTACT OFFICER
 // ==========================================
 router.post("/", async (req, res) => {
   try {
-    const {
-      officername,
-      designation,
-      officedesignation,
-      phone,
-      whatsapp,
-      email,
-      officeemail,
-    } = req.body;
-
-    if (
-      !officername ||
-      typeof officername !== "string" ||
-      !officername.trim()
-    ) {
+    if (!hasName(req.body)) {
       return res.status(400).json({
         success: false,
-        message: "Officer name is required",
+        message: "Name is required",
       });
     }
 
     const [result] = await db.query(
-      `INSERT INTO contact_officers (
-        officername,
-        designation,
-        officedesignation,
-        phone,
-        whatsapp,
-        email,
-        officeemail
-      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [
-        officername.trim(),
-        designation?.trim() || null,
-        officedesignation?.trim() || null,
-        phone?.trim() || null,
-        whatsapp?.trim() || null,
-        email?.trim() || null,
-        officeemail?.trim() || null,
-      ]
+      `INSERT INTO contact_officers (${columnList})
+       VALUES (${COLUMNS.map(() => "?").join(", ")})`,
+      readValues(req.body)
     );
 
     res.status(201).json({
@@ -100,10 +96,7 @@ router.post("/", async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to add contact officer",
-      error:
-        process.env.NODE_ENV === "production"
-          ? undefined
-          : error.message,
+      error: errorDetails(error),
     });
   }
 });
@@ -122,47 +115,18 @@ router.put("/:id", async (req, res) => {
       });
     }
 
-    const {
-      officername,
-      designation,
-      officedesignation,
-      phone,
-      whatsapp,
-      email,
-      officeemail,
-    } = req.body;
-
-    if (
-      !officername ||
-      typeof officername !== "string" ||
-      !officername.trim()
-    ) {
+    if (!hasName(req.body)) {
       return res.status(400).json({
         success: false,
-        message: "Officer name is required",
+        message: "Name is required",
       });
     }
 
     const [result] = await db.query(
       `UPDATE contact_officers SET
-        officername = ?,
-        designation = ?,
-        officedesignation = ?,
-        phone = ?,
-        whatsapp = ?,
-        email = ?,
-        officeemail = ?
-      WHERE id = ?`,
-      [
-        officername.trim(),
-        designation?.trim() || null,
-        officedesignation?.trim() || null,
-        phone?.trim() || null,
-        whatsapp?.trim() || null,
-        email?.trim() || null,
-        officeemail?.trim() || null,
-        id,
-      ]
+        ${COLUMNS.map((c) => `\`${c}\` = ?`).join(", ")}
+       WHERE id = ?`,
+      [...readValues(req.body), id]
     );
 
     if (result.affectedRows === 0) {
@@ -182,10 +146,7 @@ router.put("/:id", async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to update contact officer",
-      error:
-        process.env.NODE_ENV === "production"
-          ? undefined
-          : error.message,
+      error: errorDetails(error),
     });
   }
 });
@@ -226,10 +187,7 @@ router.delete("/:id", async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to delete contact officer",
-      error:
-        process.env.NODE_ENV === "production"
-          ? undefined
-          : error.message,
+      error: errorDetails(error),
     });
   }
 });
