@@ -4,7 +4,6 @@ import {
   FaSearch, FaTimes, FaSave, FaSyncAlt, FaThLarge, FaList
 } from "react-icons/fa";
 import "./ContactOfficers.css";
-import "./ContactOfficers.css";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
 const API = `${API_BASE}/contact-officers`;
@@ -268,17 +267,6 @@ function ContactOfficers() {
       </div>
 
       <div className="contact-toolbar">
-        <div className="contact-sort">
-          <label htmlFor="contact-sort">Sort by</label>
-          <select id="contact-sort" value={sort.key}
-            onChange={(e) => setSort({ ...sort, key: e.target.value })}>
-            {FIELDS.map(([name, label]) => <option key={name} value={name}>{label}</option>)}
-          </select>
-          <button type="button" onClick={() => sortBy(sort.key)} title="Reverse order">
-            {sort.dir === "asc" ? "↑ Ascending" : "↓ Descending"}
-          </button>
-        </div>
-
         <div className="contact-view-toggle">
           {[["card", "Cards", <FaThLarge />], ["list", "List", <FaList />]].map(([key, label, icon]) => (
             <button key={key} type="button" className={view === key ? "active" : ""}
@@ -297,7 +285,7 @@ function ContactOfficers() {
       {error && (
         <div className="contact-error">
           {error}
-          <button onClick={fetchOfficers}>Retry</button>
+          <button type="button" onClick={fetchOfficers}>Retry</button>
         </div>
       )}
 
@@ -374,7 +362,7 @@ function ContactOfficers() {
           <h3>No Contact Officers Found</h3>
           <p>{search ? "Try another search keyword." : "Click Add Officer to create your first contact."}</p>
           {!search && (
-            <button className="add-contact-btn" onClick={openAddForm}>
+            <button type="button" className="add-contact-btn" onClick={openAddForm}>
               <FaPlus /> Add Officer
             </button>
           )}
