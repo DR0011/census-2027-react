@@ -14,15 +14,17 @@ const TITLES = {
   hlb2027: "HLB No.", fullhlb2027: "Full HLB Code",
   hlo_hh: "Households", hlo_pop: "Population",
 };
-const IS_VILLAGE = "vtcivic2027 IN ('RV', 'FV', 'UV')";
+const TYPE_COLUMN = "vtcivic2027"; // RV, FV, UV for villages; M, M.Corp ... for towns
+const IS_VILLAGE = `${TYPE_COLUMN} IN ('RV', 'FV', 'UV')`;
 
 // filters: how many of FILTERS apply to this level
+// typed: the level can be filtered with ?type=RV
 const LEVELS = {
   state: { table: "xl_st2027", filters: 0 },
   district: { table: "xl_dt2027", filters: 1 },
   subdistrict: { table: "xl_sd2027", filters: 2 },
-  village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE },
-  town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE}` },
+  village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE, typed: true },
+  town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE}`, typed: true },
   ward: { table: "xl_wd2027", filters: 4 },
   hlb: { table: "xl_hlb2027", filters: 5 },
 };
@@ -53,6 +55,11 @@ function buildWhere(level, query, columns) {
       params.push(String(query[name]));
     }
   }
+  // village / town type, e.g. type=RV or type=M.Corp
+  if (level.typed && query.type) {
+    where.push(`${TYPE_COLUMN} = ?`);
+    params.push(String(query.type));
+  }
   const search = String(query.search || "").trim();
   if (search) {
     where.push(`(${columns.map(([c]) => `\`${c}\` LIKE ?`).join(" OR ")})`);
@@ -77,9 +84,30 @@ function fail(res, error) {
 router.get("/counts", async (req, res) => {
   try {
     const entries = await Promise.all(
-      Object.entries(LEVELS).map(async ([key, level]) => [key, await count(level, { ...req.query, search: "" })])
+      Object.entries(LEVELS).map(async ([key, level]) => [key, await count(level, { ...req.query, search: "", type: "" })])
     );
     res.json(Object.fromEntries(entries));
+  } catch (error) {
+    fail(res, error);
+  }
+});
+
+// type boxes for village or town: [{ type: "RV", count: 1200 }, ...]
+// keep this above "/:level", otherwise "types" is read as a level name
+router.get("/types", async (req, res) => {
+  const level = LEVELS[req.query.level];
+  if (!level || !level.typed) return res.status(400).json({ message: "Types are only available for village and town." });
+
+  try {
+    const columns = await getColumns(level.table);
+    const { clause, params } = buildWhere(level, { ...req.query, search: "", type: "" }, columns);
+    const [rows] = await db.query(
+      `SELECT ${TYPE_COLUMN} AS type, COUNT(*) AS count FROM ${level.table}
+       ${clause ? `${clause} AND` : "WHERE"} ${TYPE_COLUMN} IS NOT NULL AND ${TYPE_COLUMN} <> ''
+       GROUP BY ${TYPE_COLUMN} ORDER BY count DESC, type`,
+      params
+    );
+    res.json({ data: rows.map((row) => ({ type: row.type, count: Number(row.count) })) });
   } catch (error) {
     fail(res, error);
   }
