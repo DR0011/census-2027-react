@@ -779,3 +779,17 @@ input:focus-visible {
     animation-duration: 0.01ms !important;
   }
 }
+
+
+
+/* Add at the end of AdminUnits.css */
+.type-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
+.type-box {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border: 1px solid #d5dbe3; border-radius: 8px;
+  background: #fff; color: #1f2937; cursor: pointer;
+}
+.type-box:hover { border-color: #2563eb; }
+.type-box-label { font-weight: 600; }
+.type-box strong { font-size: 15px; }
+.type-box.active-type { background: #2563eb; border-color: #2563eb; color: #fff; }

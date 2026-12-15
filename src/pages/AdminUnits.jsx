@@ -17,6 +17,8 @@ const STEPS = [
 const DEPTH = { state: 1, district: 2, subdistrict: 3, village: 4, town: 4, ward: 5 };
 const NEXT = { state: "district", district: "subdistrict", subdistrict: "village", village: "hlb", town: "ward", ward: "hlb" };
 const PARAMS = ["stateCode", "districtCode", "subdistrictCode", "villageTownCode", "wardCode"];
+// levels that have a type (village: RV, FV, UV ... / town: M, M.Corp ...)
+const TYPED = ["village", "town"];
 
 async function getJson(url, signal) {
   const res = await fetch(url, { signal });
@@ -33,6 +35,8 @@ export default function AdminUnits() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({ sort: "", dir: "asc" });
   const [page, setPage] = useState(1);
+  const [type, setType] = useState(""); // selected village / town type
+  const [types, setTypes] = useState([]); // [{ type, count }]
   const [counts, setCounts] = useState([]);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -40,7 +44,7 @@ export default function AdminUnits() {
 
   const scope = Object.fromEntries(path.map((item, i) => [PARAMS[i], item.code]));
   const scopeQuery = new URLSearchParams(scope).toString();
-  const tableQuery = new URLSearchParams({ ...scope, ...sort, search }).toString();
+  const tableQuery = new URLSearchParams({ ...scope, ...sort, search, ...(type ? { type } : {}) }).toString();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -53,6 +57,17 @@ export default function AdminUnits() {
     Promise.all(requests).then(setCounts).catch(() => {});
     return () => controller.abort();
   }, [scopeQuery]);
+
+  // type boxes (RV / FV / UV, M / M.Corp ...) for the current village or town list
+  useEffect(() => {
+    setTypes([]);
+    if (!TYPED.includes(level)) return;
+    const controller = new AbortController();
+    getJson(`${API_URL}/types?level=${level}&${scopeQuery}`, controller.signal)
+      .then((body) => setTypes(body.data || []))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [level, scopeQuery]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -73,15 +88,19 @@ export default function AdminUnits() {
     const newPath = nextPath.slice(0, (DEPTH[nextLevel] ?? 6) - 1);
     const samePath = newPath.length === path.length && newPath.every((item, i) => item.code === path[i].code);
     setHlb("");
-    if (nextLevel === level && samePath) return;
+    if (nextLevel === level && samePath) {
+      setType(""); // clicking the same box again shows every type
+      return;
+    }
 
     // remember the current view before leaving it
-    setHistory([...history, { level, path, search, sort, page }]);
+    setHistory([...history, { level, path, search, sort, page, type }]);
     setLevel(nextLevel);
     setPath(newPath);
     setSearch("");
     setSort({ sort: "", dir: "asc" });
     setPage(1);
+    setType("");
   };
 
   const selectRow = (row) => {
@@ -95,7 +114,7 @@ export default function AdminUnits() {
     open(NEXT[level], next);
   };
 
-  // go back to exactly the previous view (same page, search and sort)
+  // go back to exactly the previous view (same page, search, sort and type)
   const back = () => {
     if (hlb) return setHlb("");
     const last = history[history.length - 1];
@@ -106,10 +125,17 @@ export default function AdminUnits() {
     setSearch(last.search);
     setSort(last.sort);
     setPage(last.page);
+    setType(last.type || "");
   };
 
   const sortBy = (column) => {
     setSort({ sort: column, dir: sort.sort === column && sort.dir === "asc" ? "desc" : "asc" });
+    setPage(1);
+  };
+
+  // click a type box to filter, click it again to clear
+  const pickType = (value) => {
+    setType(type === value ? "" : value);
     setPage(1);
   };
 
@@ -170,6 +196,19 @@ export default function AdminUnits() {
         })}
       </div>
 
+      {TYPED.includes(level) && types.length > 0 && (
+        <div className="type-grid">
+          {types.map((item) => (
+            <button key={item.type} type="button" aria-pressed={type === item.type}
+              className={`type-box ${type === item.type ? "active-type" : ""}`}
+              onClick={() => pickType(item.type)}>
+              <span className="type-box-label">{item.type}</span>
+              <strong>{item.count}</strong>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="breadcrumb">
         <button type="button" onClick={() => open("state", [])}>State / UT</button>
         {path.map((item, i) => (
@@ -182,7 +221,10 @@ export default function AdminUnits() {
       <div className="table-card">
         <div className="table-header">
           <div>
-            <h2>{path.length ? `${path[path.length - 1].name} - ` : ""}{LABELS[level]}</h2>
+            <h2>
+              {path.length ? `${path[path.length - 1].name} - ` : ""}{LABELS[level]}
+              {type ? ` (${type})` : ""}
+            </h2>
             <p>Showing <strong>{result?.total ?? 0}</strong> records</p>
           </div>
           <div className="table-tools">
