@@ -211,10 +211,10 @@ function ContactOfficers() {
           <p>Contact details of Census Department Officers</p>
         </div>
         <div className="contact-header-actions">
-          <button type="button" className="refresh-contact-btn" onClick={fetchOfficers}
+          {/* <button type="button" className="refresh-contact-btn" onClick={fetchOfficers}
             disabled={loading} title="Refresh">
             <FaSyncAlt />
-          </button>
+          </button> */}
           <button type="button" className="add-contact-btn" onClick={openAddForm}>
             <FaPlus /> Add Officer
           </button>
