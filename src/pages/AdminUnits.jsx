@@ -24,7 +24,7 @@ const TYPED = ["village", "town"];
 const clean = (text) => String(text).toLowerCase().replace(/[^a-z0-9]/g, "");
 const HIDDEN = new Set([
   "loca2027", "stmd2027", "stcivic2027", "dtmd2027", "pcosh2027", "population2011",
-  "cmms_hlo_remark", "hlo_ch_deffp_remark", "read_stsh2027",
+  "cmms_hlo_remark", "hlo_ch_deffp_remark", "read_stsh2027", "vtmd2027",
 ].map(clean));
 const isVisible = ([column, label]) => !HIDDEN.has(clean(column)) && !HIDDEN.has(clean(label));
 
@@ -167,7 +167,12 @@ export default function AdminUnits() {
   };
 
   const pages = result ? Math.max(1, Math.ceil(result.total / 50)) : 1;
-  const columns = result ? result.columns.filter(isVisible) : [];
+  // the HLB table also drops columns that are blank in every row shown
+  const isBlank = (value) => ["", "-"].includes(String(value ?? "").trim());
+  const columns = result
+    ? result.columns.filter((col) =>
+        isVisible(col) && (level !== "hlb" || result.data.some((row) => !isBlank(row[col[0]]))))
+    : [];
 
   return (
     <div className="admin-page">

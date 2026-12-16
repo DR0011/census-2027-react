@@ -49,7 +49,7 @@
 .full-excel-btn { background: var(--blue); }
 .excel-btn:hover:not(:disabled) { background: var(--navy-dark); }
 
-/* Count boxes: label on the left, name or count on the right */
+/* Count boxes: label top left, name or count bottom right */
 .count-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -58,11 +58,11 @@
 }
 .count-box {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  min-height: 56px;
+  min-height: 76px;
   padding: 10px 14px;
   border: 1px solid var(--border);
   border-radius: 9px;
@@ -72,8 +72,8 @@
   cursor: pointer;
 }
 .count-box:hover { border-color: #8baaca; }
-.count-box-label { flex-shrink: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
-.count-box strong { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.count-box-label { align-self: flex-start; color: var(--muted); font-size: 13px; font-weight: 700; }
+.count-box strong { align-self: flex-end; max-width: 100%; text-align: right; overflow-wrap: anywhere; }
 .count-box-value { font-size: 20px; }
 .count-box-selected { font-size: 14px; line-height: 1.25; }
 .count-box.active-box { background: var(--navy); border-color: var(--navy); color: #fff; }
@@ -192,8 +192,7 @@
   .header-actions { width: 100%; }
   .excel-btn { flex: 1; }
   .count-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .count-box { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding: 9px 11px; }
-  .count-box strong { width: 100%; }
+  .count-box { padding: 9px 11px; }
   .count-box:last-child { grid-column: 1 / -1; }
   .table-tools { width: 100%; }
   .search-box { flex: 1; width: auto; }
