@@ -75,7 +75,9 @@ function ContactOfficers() {
   const getHeaders = useCallback(() => {
     const token =
       sessionStorage.getItem("census_token") ||
-      sessionStorage.getItem("token");
+      sessionStorage.getItem("token") ||
+      localStorage.getItem("census_token") ||
+      localStorage.getItem("token");
     return {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -88,6 +90,15 @@ function ContactOfficers() {
     if (!response.ok) throw new Error(result.message || fallback);
     return result;
   }, [getHeaders]);
+
+  // Clear the old session and open the login page
+  const loginAgain = () => {
+    ["census_token", "census_user", "token", "user"].forEach((key) => {
+      sessionStorage.removeItem(key);
+      localStorage.removeItem(key);
+    });
+    window.location.hash = "#/login";
+  };
 
   const fetchOfficers = useCallback(async () => {
     try {
@@ -302,7 +313,11 @@ function ContactOfficers() {
       {error && (
         <div className="contact-error">
           {error}
-          <button type="button" onClick={fetchOfficers}>Retry</button>
+          {/log in/i.test(error) ? (
+            <button type="button" onClick={loginAgain}>Log in again</button>
+          ) : (
+            <button type="button" onClick={fetchOfficers}>Retry</button>
+          )}
         </div>
       )}
 
