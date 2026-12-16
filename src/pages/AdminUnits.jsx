@@ -20,6 +20,14 @@ const PARAMS = ["stateCode", "districtCode", "subdistrictCode", "villageTownCode
 // levels that have a type (village: RV, FV, UV ... / town: M, M.Corp ...)
 const TYPED = ["village", "town"];
 
+// columns that are not shown in any table (compared without case, spaces or _)
+const clean = (text) => String(text).toLowerCase().replace(/[^a-z0-9]/g, "");
+const HIDDEN = new Set([
+  "loca2027", "stmd2027", "stcivic2027", "dtmd2027", "pcosh2027", "population2011",
+  "cmms_hlo_remark", "hlo_ch_deffp_remark", "read_stsh2027",
+].map(clean));
+const isVisible = ([column, label]) => !HIDDEN.has(clean(column)) && !HIDDEN.has(clean(label));
+
 async function getJson(url, signal) {
   const res = await fetch(url, { signal });
   const body = await res.json();
@@ -159,6 +167,7 @@ export default function AdminUnits() {
   };
 
   const pages = result ? Math.max(1, Math.ceil(result.total / 50)) : 1;
+  const columns = result ? result.columns.filter(isVisible) : [];
 
   return (
     <div className="admin-page">
@@ -177,20 +186,21 @@ export default function AdminUnits() {
         </div>
       </div>
 
-      <div className="count-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" }}>
+      <div className="count-grid">
         {BOXES.map(([key, label]) => {
           // count inside the selection above this box
           const depth = Math.min((DEPTH[key] ?? 6) - 1, path.length);
           // name clicked for this box (empty until something is selected)
           const item = path.find((p) => p.from === key);
           const selected = key === "hlb" ? hlb : item && (item.name || item.code);
+          const count = counts[depth]?.[key];
+          // show a dash instead of 0
+          const value = selected || (count === undefined ? "..." : Number(count) === 0 ? "-" : count);
           return (
             <button key={key} type="button" onClick={() => open(key)}
               className={`count-box ${level === key ? "active-box" : ""}`}>
               <span className="count-box-label">{label}</span>
-              <strong style={selected ? { fontSize: 18, overflowWrap: "anywhere" } : undefined}>
-                {selected || (counts[depth]?.[key] ?? "...")}
-              </strong>
+              <strong className={selected ? "count-box-selected" : "count-box-value"}>{value}</strong>
             </button>
           );
         })}
@@ -203,7 +213,7 @@ export default function AdminUnits() {
               className={`type-box ${type === item.type ? "active-type" : ""}`}
               onClick={() => pickType(item.type)}>
               <span className="type-box-label">{item.type}</span>
-              <strong>{item.count}</strong>
+              <strong>{Number(item.count) === 0 ? "-" : item.count}</strong>
             </button>
           ))}
         </div>
@@ -242,12 +252,12 @@ export default function AdminUnits() {
         {result && !result.total && <div className="empty-box">No records found.</div>}
         {result && result.total > 0 && (
           <>
-            <div className="table-scroll" style={{ maxHeight: 600, overflow: "auto" }}>
+            <div className="table-scroll">
               <table className="admin-table">
                 <thead>
                   <tr>
                     <th className="serial-col">Sr. No.</th>
-                    {result.columns.map(([column, label]) => (
+                    {columns.map(([column, label]) => (
                       <th key={column} className="sortable" onClick={() => sortBy(column)}>
                         {label} {sort.sort === column ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}
                       </th>
@@ -258,13 +268,13 @@ export default function AdminUnits() {
                   {result.data.map((row, i) => (
                     <tr key={row.row_id} onClick={() => selectRow(row)}>
                       <td className="serial-col">{(page - 1) * 50 + i + 1}</td>
-                      {result.columns.map(([column]) => <td key={column}>{row[column] ?? "-"}</td>)}
+                      {columns.map(([column]) => <td key={column}>{row[column] || row[column] === 0 ? row[column] : "-"}</td>)}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div className="table-header">
+            <div className="table-footer">
               <button type="button" className="back-btn" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
               <span>Page {page} of {pages}</span>
               <button type="button" className="back-btn" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
