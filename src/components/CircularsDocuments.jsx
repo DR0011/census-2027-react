@@ -481,11 +481,10 @@ export default function CircularsDocuments() {
     const short = { link_en: "EN", link_hi: "HI", gujarati_pdf: "GU", notification_pdf: "PDF" };
 
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <div className="cd-pdf-list">
         {pdfs.map(([uploadKey, label, link]) => (
-          <div key={uploadKey} title={label}
-            style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
-            <strong style={{ width: 30, fontSize: 12 }}>{short[link]}</strong>
+          <div key={uploadKey} title={label} className="cd-pdf-actions">
+            <strong>{short[link]}</strong>
             <a className="cd-link-btn" href={pdfUrl(record[link])} target="_blank" rel="noreferrer">
               View
             </a>
@@ -505,32 +504,24 @@ export default function CircularsDocuments() {
   return (
     <div className="cd-page">
       <div className="cd-page-header">
-        <div>
-          <h1>Census 2027 - Circulars &amp; Documents</h1>
-          <p>Manage ORGI circulars, DCO Gujarati documents and notifications.</p>
+        <h1>Census 2027 - Circulars &amp; Documents</h1>
+        <p>Manage ORGI circulars, DCO Gujarati documents and notifications.</p>
+      </div>
+
+      {/* Tabs and Add Record on one line */}
+      <div className="cd-tabbar">
+        <div className="cd-tabs" role="tablist" aria-label="Circular category">
+          {["all", ...DOC_TYPES.map(([label]) => label)].map((key) => (
+            <button key={key} type="button" role="tab" aria-selected={section === key}
+              className={`cd-tab ${section === key ? "active" : ""}`} onClick={() => changeSection(key)}>
+              {key === "all" ? "All" : key}
+              <span className="cd-badge">
+                {allRecords.filter((r) => key === "all" || r.section_name === key).length}
+              </span>
+            </button>
+          ))}
         </div>
-      </div>
 
-      <div className="cd-tabs" role="tablist" aria-label="Circular category">
-        {["all", ...DOC_TYPES.map(([label]) => label)].map((key) => (
-          <button key={key} type="button" role="tab" aria-selected={section === key}
-            className={`cd-tab ${section === key ? "active" : ""}`} onClick={() => changeSection(key)}>
-            {key === "all" ? "All" : key}
-            <span style={{
-              display: "inline-block", minWidth: 24, lineHeight: "24px", marginLeft: 8,
-              padding: "0 6px", borderRadius: 999, background: "#d32f2f", color: "#fff", fontSize: 12,
-            }}>
-              {allRecords.filter((r) => key === "all" || r.section_name === key).length}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {error && !modal && <div className="cd-alert cd-alert-error" role="alert">{error}</div>}
-      {success && <div className="cd-alert cd-alert-success" role="status">{success}</div>}
-
-      <div className="cd-toolbar">
-        <h2>{isAll ? ALL.title : section}</h2>
         {isAdmin && isAll && (
           <button type="button" className="cd-btn cd-btn-primary" onClick={() => openModal("orgi")}>
             + Add Record
@@ -538,17 +529,19 @@ export default function CircularsDocuments() {
         )}
       </div>
 
+      {error && !modal && <div className="cd-alert cd-alert-error" role="alert">{error}</div>}
+      {success && <div className="cd-alert cd-alert-success" role="status">{success}</div>}
+
       {isAdmin && modal && (
         <RecordModal modal={modal} setModal={setModal} saving={saving} error={error}
           onSubmit={handleSubmit} onClose={closeModal} />
       )}
 
-      <section className="cd-panel cd-records-panel">
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: 16 }}>
+      <section className="cd-panel">
+        <div className="cd-searchbar">
           <input type="search" value={search} aria-label="Search records"
-            placeholder="Search records..." onChange={(e) => setSearch(e.target.value)}
-            style={{ width: "min(100%, 420px)", padding: "10px 16px", font: "inherit", textAlign: "center", border: "1px solid #bbb", borderRadius: 999 }} />
-          <p className="cd-record-count">{visible.length} record(s)</p>
+            placeholder="Search records..." onChange={(e) => setSearch(e.target.value)} />
+          <span className="cd-record-count">{visible.length} record(s)</span>
         </div>
 
         <div className="cd-table-wrapper">
@@ -558,8 +551,7 @@ export default function CircularsDocuments() {
                 {config.columns.map(([label, , kind]) => (
                   <th key={label}>
                     {kind === "date" ? (
-                      <button type="button" title="Click to sort by date"
-                        style={{ background: "none", border: 0, padding: 0, font: "inherit", color: "inherit", cursor: "pointer" }}
+                      <button type="button" title="Click to sort by date" className="cd-sort-btn"
                         onClick={() => setSortBy((s) => (s === "newest" ? "oldest" : "newest"))}>
                         {label} {sortBy === "newest" ? "▼" : sortBy === "oldest" ? "▲" : "↕"}
                       </button>
