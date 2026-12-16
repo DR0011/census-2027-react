@@ -7,6 +7,9 @@ const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 ).replace(/\/+$/, "").replace(/\/api$/, "");
 
+// Every valid role opens the Home page after login
+const VALID_ROLES = ["admin", "nodal_officer", "incharge_officer"];
+
 function Login() {
   const navigate = useNavigate();
 
@@ -29,19 +32,16 @@ function Login() {
     try {
       setLoading(true);
 
-      const response = await fetch(
-        `${API_URL}/api/auth/login`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            username: username.trim(),
-            password,
-          }),
-        }
-      );
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: username.trim(),
+          password,
+        }),
+      });
 
       const data = await response.json();
 
@@ -49,26 +49,16 @@ function Login() {
         throw new Error(data.message || "Login failed");
       }
 
-      // IMPORTANT:
-      // App.jsx uses these exact localStorage keys
-     sessionStorage.setItem("census_token", data.token);
-sessionStorage.setItem("census_user", JSON.stringify(data.user));
-
-      // Role comes from database/JWT
-      // No role selection is required on Login page.
-      let destination = "/";
-
-      if (data.user.role === "admin") {
-        destination = "/";
-      } else if (data.user.role === "nodal_officer") {
-        destination = "/admin-units";
-      } else if (data.user.role === "incharge_officer") {
-        destination = "/contacts";
-      } else {
+      // Check the role BEFORE saving the session
+      if (!VALID_ROLES.includes(data.user?.role)) {
         throw new Error("Invalid user role");
       }
 
-      navigate(destination, { replace: true });
+      // App.jsx reads these exact sessionStorage keys
+      sessionStorage.setItem("census_token", data.token);
+      sessionStorage.setItem("census_user", JSON.stringify(data.user));
+
+      navigate("/", { replace: true });
     } catch (error) {
       console.error("Login error:", error);
       setError(error.message || "Unable to login");
@@ -80,29 +70,19 @@ sessionStorage.setItem("census_user", JSON.stringify(data.user));
   return (
     <div className="login-page">
       <div className="login-card">
-
         <div className="login-header">
           <h1>Census 2027</h1>
-
-          <p>
-            Government of India
-          </p>
+          <p>Government of India</p>
         </div>
 
         <form onSubmit={handleLogin}>
-
           <div className="form-group">
-            <label htmlFor="username">
-              Username
-            </label>
-
+            <label htmlFor="username">Username</label>
             <input
               id="username"
               type="text"
               value={username}
-              onChange={(e) =>
-                setUsername(e.target.value)
-              }
+              onChange={(e) => setUsername(e.target.value)}
               placeholder="Enter username"
               autoComplete="username"
               disabled={loading}
@@ -110,38 +90,23 @@ sessionStorage.setItem("census_user", JSON.stringify(data.user));
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">
-              Password
-            </label>
-
+            <label htmlFor="password">Password</label>
             <input
               id="password"
               type="password"
               value={password}
-              onChange={(e) =>
-                setPassword(e.target.value)
-              }
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password"
               autoComplete="current-password"
               disabled={loading}
             />
           </div>
 
-          {error && (
-            <div className="login-error">
-              {error}
-            </div>
-          )}
+          {error && <div className="login-error">{error}</div>}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="login-button"
-          >
+          <button type="submit" disabled={loading} className="login-button">
             {loading ? "Logging in..." : "Login"}
           </button>
-
-
         </form>
 
         <button
@@ -152,7 +117,6 @@ sessionStorage.setItem("census_user", JSON.stringify(data.user));
         >
           Forgot Password?
         </button>
-
       </div>
     </div>
   );
