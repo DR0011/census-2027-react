@@ -243,7 +243,7 @@ export default function AdminUnits() {
             <p>Showing <strong>{result?.total ?? 0}</strong> records</p>
           </div>
           <div className="table-tools">
-            <button type="button" className="back-btn" disabled={!history.length && !hlb} onClick={back}>← Back</button>
+            {/* <button type="button" className="back-btn" disabled={!history.length && !hlb} onClick={back}>← Back</button> */}
             <div className="search-box">
               <span>⌕</span>
               <input type="text" value={search} placeholder="Search..."
