@@ -43,7 +43,23 @@ const linkProps = (name, value) => {
   return null;
 };
 
+// True only when the logged-in user is an admin
+const checkIsAdmin = () => {
+  try {
+    const user = JSON.parse(
+      sessionStorage.getItem("census_user") ||
+        sessionStorage.getItem("user") ||
+        "null"
+    );
+    return user?.role === "admin";
+  } catch {
+    return false;
+  }
+};
+
 function ContactOfficers() {
+  const isAdmin = checkIsAdmin();
+
   const [officers, setOfficers] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState("");
@@ -57,7 +73,9 @@ function ContactOfficers() {
   const [sort, setSort] = useState({ key: "Name", dir: "asc" });
 
   const getHeaders = useCallback(() => {
-    const token = localStorage.getItem("census_token");
+    const token =
+      sessionStorage.getItem("census_token") ||
+      sessionStorage.getItem("token");
     return {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -192,7 +210,7 @@ function ContactOfficers() {
 
   const arrow = (key) => (sort.key !== key ? "↕" : sort.dir === "asc" ? "↑" : "↓");
 
-  const renderActions = (officer) => (
+  const renderActions = (officer) => isAdmin && (
     <div className="officer-actions">
       <button type="button" title="Edit Officer" onClick={() => handleEdit(officer)}>
         <FaEdit />
@@ -211,14 +229,16 @@ function ContactOfficers() {
           <h2>Contact List</h2>
           <p>Contact details of Census Department Officers</p>
         </div>
-        <div className="contact-header-actions">
-          <button type="button" className="add-contact-btn" onClick={openAddForm}>
-            <FaPlus /> Add Officer
-          </button>
-        </div>
+        {isAdmin && (
+          <div className="contact-header-actions">
+            <button type="button" className="add-contact-btn" onClick={openAddForm}>
+              <FaPlus /> Add Officer
+            </button>
+          </div>
+        )}
       </div>
 
-      {showForm && (
+      {isAdmin && showForm && (
         <form className="contact-form" onSubmit={handleSubmit}>
           <div className="form-heading">
             <div>
@@ -300,7 +320,7 @@ function ContactOfficers() {
                       <button type="button" onClick={() => sortBy(name)}>{label} {arrow(name)}</button>
                     </th>
                   ))}
-                  <th>Actions</th>
+                  {isAdmin && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -312,7 +332,7 @@ function ContactOfficers() {
                       const link = value && linkProps(name, value);
                       return <td key={name}>{link ? <a {...link}>{value}</a> : value || "-"}</td>;
                     })}
-                    <td>{renderActions(officer)}</td>
+                    {isAdmin && <td>{renderActions(officer)}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -364,8 +384,14 @@ function ContactOfficers() {
         <div className="no-officers">
           <FaUserTie />
           <h3>No Contact Officers Found</h3>
-          <p>{search ? "Try another search keyword." : "Click Add Officer to create your first contact."}</p>
-          {!search && (
+          <p>
+            {search
+              ? "Try another search keyword."
+              : isAdmin
+                ? "Click Add Officer to create your first contact."
+                : "No contacts have been added yet."}
+          </p>
+          {!search && isAdmin && (
             <button type="button" className="add-contact-btn" onClick={openAddForm}>
               <FaPlus /> Add Officer
             </button>

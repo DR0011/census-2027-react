@@ -1,4 +1,5 @@
 const express = require("express");
+const jwt = require("jsonwebtoken");
 const router = express.Router();
 const db = require("../db/db");
 
@@ -31,6 +32,41 @@ const errorDetails = (error) =>
   process.env.NODE_ENV === "production" ? undefined : error.message;
 
 // ==========================================
+// AUTH MIDDLEWARE
+// ==========================================
+// JWT_SECRET must be the same secret your login route uses to sign tokens.
+const verifyToken = (req, res, next) => {
+  const [scheme, token] = (req.headers.authorization || "").split(" ");
+
+  if (scheme !== "Bearer" || !token) {
+    return res.status(401).json({
+      success: false,
+      message: "Please log in to continue",
+    });
+  }
+
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    return res.status(401).json({
+      success: false,
+      message: "Your session has expired. Please log in again.",
+    });
+  }
+};
+
+const adminOnly = (req, res, next) => {
+  if (req.user?.role !== "admin") {
+    return res.status(403).json({
+      success: false,
+      message: "Only admin can perform this action",
+    });
+  }
+  next();
+};
+
+// ==========================================
 // TEST CONTACT OFFICERS API
 // ==========================================
 router.get("/test", (req, res) => {
@@ -41,9 +77,9 @@ router.get("/test", (req, res) => {
 });
 
 // ==========================================
-// GET ALL CONTACT OFFICERS
+// GET ALL CONTACT OFFICERS (ALL LOGGED-IN USERS)
 // ==========================================
-router.get("/", async (req, res) => {
+router.get("/", verifyToken, async (req, res) => {
   try {
     const [rows] = await db.query(
       "SELECT * FROM contact_officers ORDER BY id DESC"
@@ -60,17 +96,15 @@ router.get("/", async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to fetch contact officers",
-      error: error.message,
-      code: error.code,
-      errno: error.errno,
+      error: errorDetails(error),
     });
   }
 });
 
 // ==========================================
-// ADD CONTACT OFFICER
+// ADD CONTACT OFFICER (ADMIN ONLY)
 // ==========================================
-router.post("/", async (req, res) => {
+router.post("/", verifyToken, adminOnly, async (req, res) => {
   try {
     if (!hasName(req.body)) {
       return res.status(400).json({
@@ -102,9 +136,9 @@ router.post("/", async (req, res) => {
 });
 
 // ==========================================
-// UPDATE CONTACT OFFICER
+// UPDATE CONTACT OFFICER (ADMIN ONLY)
 // ==========================================
-router.put("/:id", async (req, res) => {
+router.put("/:id", verifyToken, adminOnly, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -152,9 +186,9 @@ router.put("/:id", async (req, res) => {
 });
 
 // ==========================================
-// DELETE CONTACT OFFICER
+// DELETE CONTACT OFFICER (ADMIN ONLY)
 // ==========================================
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", verifyToken, adminOnly, async (req, res) => {
   try {
     const { id } = req.params;
 
