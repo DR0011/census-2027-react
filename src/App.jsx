@@ -514,6 +514,22 @@ function AuthenticatedApp() {
 }
 
 /* =========================================
+   LOGIN ROUTE
+========================================= */
+
+// Reads the session each time the login page opens,
+// so it shows immediately after logout (no refresh needed)
+function LoginRoute() {
+  const user = getLoggedInUser();
+
+  if (getAuthToken() && user?.role) {
+    return <Navigate to={getDefaultRoute(user.role)} replace />;
+  }
+
+  return <Login />;
+}
+
+/* =========================================
    MAIN APP
 ========================================= */
 
@@ -522,19 +538,7 @@ export default function App() {
     <HashRouter>
       <Routes>
         {/* PUBLIC LOGIN */}
-        <Route
-          path="/login"
-          element={
-            getAuthToken() && getLoggedInUser() ? (
-              <Navigate
-                to={getDefaultRoute(getLoggedInUser().role)}
-                replace
-              />
-            ) : (
-              <Login />
-            )
-          }
-        />
+        <Route path="/login" element={<LoginRoute />} />
 
         {/* PUBLIC FORGOT PASSWORD */}
         <Route
