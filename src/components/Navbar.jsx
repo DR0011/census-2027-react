@@ -39,7 +39,7 @@ function Navbar() {
     user.role === "incharge_officer";
 
   // Home route for the brand click
-  const homeRoute = isAdmin ? "/" : "/admin-units";
+  const homeRoute = "/";
 
   // LOGOUT
   const logout = () => {
@@ -102,7 +102,7 @@ function Navbar() {
 
   return (
     <nav className="navbar">
-      {/* BRAND: CLICK TO OPEN ROLE'S HOME PAGE */}
+      {/* BRAND: CLICK TO OPEN HOME PAGE */}
       <div
         className="navbar-brand"
         onClick={() => navigate(homeRoute)}
@@ -123,8 +123,8 @@ function Navbar() {
 
       {/* NAVIGATION LINKS */}
       <div className="navbar-links">
-        {/* HOME: ADMIN ONLY */}
-        {isAdmin && (
+        {/* HOME: ADMIN + OFFICERS */}
+        {(isAdmin || isOfficer) && (
           <NavLink to="/" end className={navLinkClass}>
             Home
           </NavLink>
@@ -141,11 +141,11 @@ function Navbar() {
         )}
 
         {/* CIRCULARS & DOCUMENTS: ADMIN + NODAL OFFICER */}
-{(isAdmin || user.role === "nodal_officer") && (
-  <NavLink to="/circulars-documents" className={navLinkClass}>
-    Circulars &amp; Documents
-  </NavLink>
-)}
+        {(isAdmin || user.role === "nodal_officer") && (
+          <NavLink to="/circulars-documents" className={navLinkClass}>
+            Circulars &amp; Documents
+          </NavLink>
+        )}
 
         {/* PDF UPLOAD: ADMIN ONLY */}
         {/* {isAdmin && (

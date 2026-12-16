@@ -34,6 +34,7 @@ const API = "http://localhost:5000/api";
 
 // Pages visible to both Nodal Officer and Incharge Officer
 const OFFICER_PERMISSIONS = [
+  "home",
   "administrative_units",
   "correspondence",
   "training",
@@ -55,7 +56,7 @@ const ROLE_PERMISSIONS = {
     "change_password",
   ],
 
-  // Nodal Officer: Circulars & Documents pan
+  // Nodal Officer: officer pages + Circulars & Documents
   nodal_officer: [...OFFICER_PERMISSIONS, "circulars_documents"],
 
   incharge_officer: OFFICER_PERMISSIONS,
@@ -91,9 +92,8 @@ function hasPermission(role, permission) {
 }
 
 function getDefaultRoute(role) {
-  if (role === "admin") return "/";
-  if (role === "nodal_officer") return "/admin-units";
-  if (role === "incharge_officer") return "/admin-units";
+  // Every role with Home access lands on Home
+  if (hasPermission(role, "home")) return "/";
 
   return "/login";
 }
@@ -339,13 +339,13 @@ function AuthenticatedApp() {
 
       <main>
         <Routes>
-          {/* HOME: ADMIN ONLY */}
+          {/* HOME: ADMIN + NODAL OFFICER + INCHARGE OFFICER */}
           <Route
             path="/"
             element={
-              <AdminOnly>
+              <ProtectedRoute permission="home">
                 <Home />
-              </AdminOnly>
+              </ProtectedRoute>
             }
           />
 
@@ -359,7 +359,7 @@ function AuthenticatedApp() {
             }
           />
 
-          {/* CIRCULARS & DOCUMENTS: ADMIN ONLY */}
+          {/* CIRCULARS & DOCUMENTS: ADMIN + NODAL OFFICER */}
           <Route
             path="/circulars-documents"
             element={
