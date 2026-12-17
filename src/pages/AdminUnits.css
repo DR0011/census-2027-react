@@ -75,7 +75,7 @@
 .count-box-label { align-self: flex-start; color: var(--muted); font-size: 13px; font-weight: 700; }
 .count-box strong { align-self: flex-end; max-width: 100%; text-align: right; overflow-wrap: anywhere; }
 .count-box-value { font-size: 20px; }
-.count-box-selected { font-size: 14px; line-height: 1.25; }
+.count-box-selected { font-size: 18px; line-height: 1.25; }
 .count-box.active-box { background: var(--navy); border-color: var(--navy); color: #fff; }
 .count-box.active-box .count-box-label { color: #c6d9ed; }
 
