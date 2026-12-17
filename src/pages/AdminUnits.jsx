@@ -28,6 +28,9 @@ const HIDDEN = new Set([
 ].map(clean));
 const isVisible = ([column, label]) => !HIDDEN.has(clean(column)) && !HIDDEN.has(clean(label));
 
+// town type boxes that should not be shown
+const HIDDEN_TYPES = new Set(["M Corp (Part)"].map(clean));
+
 async function getJson(url, signal) {
   const res = await fetch(url, { signal });
   const body = await res.json();
@@ -72,7 +75,7 @@ export default function AdminUnits() {
     if (!TYPED.includes(level)) return;
     const controller = new AbortController();
     getJson(`${API_URL}/types?level=${level}&${scopeQuery}`, controller.signal)
-      .then((body) => setTypes(body.data || []))
+      .then((body) => setTypes((body.data || []).filter((item) => !HIDDEN_TYPES.has(clean(item.type)))))
       .catch(() => {});
     return () => controller.abort();
   }, [level, scopeQuery]);
