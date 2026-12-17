@@ -20,7 +20,7 @@ const IS_VILLAGE = `${TYPE_COLUMN} IN ('RV', 'FV', 'UV')`;
 // filters: how many of FILTERS apply to this level
 // typed: the level can be filtered with ?type=RV
 const LEVELS = {
-  state: { table: "xl_st2027", filters: 0 },
+  state: { table: "vw_st2027", filters: 0 },
   district: { table: "xl_dt2027", filters: 1 },
   subdistrict: { table: "xl_sd2027", filters: 2 },
   village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE, typed: true },
