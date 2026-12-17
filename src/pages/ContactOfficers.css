@@ -1,5 +1,6 @@
 .contact-page {
   --navy: #17365d;
+  --blue: #2563eb;
   --ink: #1e293b;
   --muted: #64748b;
   --line: #e2e8f0;
@@ -84,6 +85,7 @@
   border-color: var(--navy);
   color: #fff;
 }
+
 /* Form */
 .contact-form {
   background: #fff;
@@ -174,6 +176,14 @@
 
 .no-officers > svg { font-size: 40px; }
 .no-officers .add-contact-btn { margin-top: 14px; }
+
+/* Scroll area: only cards / list scroll, search bar stays in place */
+.contact-scroll {
+  max-height: calc(100vh - 300px);
+  min-height: 250px;
+  overflow: auto;
+  padding-right: 4px;
+}
 
 /* Card view */
 .officer-grid {
@@ -274,9 +284,10 @@
   color: var(--muted);
 }
 
-/* List view */
+/* List view (scrolling is handled by .contact-scroll) */
 .officer-table-wrap {
-  overflow-x: auto;
+  width: max-content;
+  min-width: 100%;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -296,7 +307,12 @@
   border-bottom: 1px solid var(--line);
 }
 
-.officer-table th { background: var(--soft); }
+.officer-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--soft);
+}
 
 .officer-table th button {
   padding: 0;
@@ -313,4 +329,5 @@
 @media (max-width: 600px) {
   .contact-page { padding: 14px; }
   .contact-toolbar { align-items: stretch; flex-direction: column; }
+  .contact-scroll { max-height: calc(100vh - 340px); }
 }

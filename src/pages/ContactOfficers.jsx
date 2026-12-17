@@ -4,6 +4,7 @@ import {
   FaSearch, FaTimes, FaSave, FaThLarge, FaList, FaMapMarkerAlt
 } from "react-icons/fa";
 import "./ContactOfficers.css";
+import "./ContactOfficersScroll.css";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
 const API = `${API_BASE}/contact-officers`;
@@ -321,98 +322,101 @@ function ContactOfficers() {
         </div>
       )}
 
-      {loading ? (
-        <div className="contact-loading">Loading contact officers...</div>
-      ) : view === "list" ? (
-        visibleOfficers.length > 0 && (
-          <div className="officer-table-wrap">
-            <table className="officer-table">
-              <thead>
-                <tr>
-                  <th>Sr. No.</th>
-                  {FIELDS.map(([name, label]) => (
-                    <th key={name}>
-                      <button type="button" onClick={() => sortBy(name)}>{label} {arrow(name)}</button>
-                    </th>
-                  ))}
-                  {isAdmin && <th>Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {visibleOfficers.map((officer, index) => (
-                  <tr key={officer.id}>
-                    <td>{index + 1}</td>
-                    {FIELDS.map(([name]) => {
-                      const value = String(officer[name] || "");
-                      const link = value && linkProps(name, value);
-                      return <td key={name}>{link ? <a {...link}>{value}</a> : value || "-"}</td>;
-                    })}
-                    {isAdmin && <td>{renderActions(officer)}</td>}
+      {/* only this area scrolls */}
+      <div className="contact-scroll">
+        {loading ? (
+          <div className="contact-loading">Loading contact officers...</div>
+        ) : view === "list" ? (
+          visibleOfficers.length > 0 && (
+            <div className="officer-table-wrap">
+              <table className="officer-table">
+                <thead>
+                  <tr>
+                    <th>Sr. No.</th>
+                    {FIELDS.map(([name, label]) => (
+                      <th key={name}>
+                        <button type="button" onClick={() => sortBy(name)}>{label} {arrow(name)}</button>
+                      </th>
+                    ))}
+                    {isAdmin && <th>Actions</th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      ) : (
-        <div className="officer-grid">
-          {visibleOfficers.map((officer) => (
-            <div className="officer-card" key={officer.id}>
-              <div className="officer-card-header">
-                <div className="officer-avatar"><FaUserTie /></div>
-                <div className="officer-title">
-                  <h3>{officer["Name"]}</h3>
-                  <p>{officer["Designation"] || "Officer"}</p>
-                </div>
-                {renderActions(officer)}
-              </div>
-
-              <div className="officer-office">
-                <FaBuilding />
-                <span>{officer["Census Designation"] || "Census designation not specified"}</span>
-              </div>
-
-              {officer["District"] && (
-                <div className="officer-office">
-                  <FaMapMarkerAlt />
-                  <span>{officer["District"]}</span>
-                </div>
-              )}
-
-              <div className="officer-details">
-                {CONTACTS.map(([name, icon, title]) => officer[name] && (
-                  <a key={name} title={title} {...linkProps(name, String(officer[name]))}>
-                    {icon}
-                    <span>{officer[name]}</span>
-                  </a>
-                ))}
-                {!CONTACTS.some(([name]) => officer[name]) && (
-                  <p className="no-contact-details">No contact details available</p>
-                )}
-              </div>
+                </thead>
+                <tbody>
+                  {visibleOfficers.map((officer, index) => (
+                    <tr key={officer.id}>
+                      <td>{index + 1}</td>
+                      {FIELDS.map(([name]) => {
+                        const value = String(officer[name] || "");
+                        const link = value && linkProps(name, value);
+                        return <td key={name}>{link ? <a {...link}>{value}</a> : value || "-"}</td>;
+                      })}
+                      {isAdmin && <td>{renderActions(officer)}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ))}
-        </div>
-      )}
+          )
+        ) : (
+          <div className="officer-grid">
+            {visibleOfficers.map((officer) => (
+              <div className="officer-card" key={officer.id}>
+                <div className="officer-card-header">
+                  <div className="officer-avatar"><FaUserTie /></div>
+                  <div className="officer-title">
+                    <h3>{officer["Name"]}</h3>
+                    <p>{officer["Designation"] || "Officer"}</p>
+                  </div>
+                  {renderActions(officer)}
+                </div>
 
-      {!loading && !error && visibleOfficers.length === 0 && (
-        <div className="no-officers">
-          <FaUserTie />
-          <h3>No Contact Officers Found</h3>
-          <p>
-            {search
-              ? "Try another search keyword."
-              : isAdmin
-                ? "Click Add Officer to create your first contact."
-                : "No contacts have been added yet."}
-          </p>
-          {!search && isAdmin && (
-            <button type="button" className="add-contact-btn" onClick={openAddForm}>
-              <FaPlus /> Add Officer
-            </button>
-          )}
-        </div>
-      )}
+                <div className="officer-office">
+                  <FaBuilding />
+                  <span>{officer["Census Designation"] || "Census designation not specified"}</span>
+                </div>
+
+                {officer["District"] && (
+                  <div className="officer-office">
+                    <FaMapMarkerAlt />
+                    <span>{officer["District"]}</span>
+                  </div>
+                )}
+
+                <div className="officer-details">
+                  {CONTACTS.map(([name, icon, title]) => officer[name] && (
+                    <a key={name} title={title} {...linkProps(name, String(officer[name]))}>
+                      {icon}
+                      <span>{officer[name]}</span>
+                    </a>
+                  ))}
+                  {!CONTACTS.some(([name]) => officer[name]) && (
+                    <p className="no-contact-details">No contact details available</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!loading && !error && visibleOfficers.length === 0 && (
+          <div className="no-officers">
+            <FaUserTie />
+            <h3>No Contact Officers Found</h3>
+            <p>
+              {search
+                ? "Try another search keyword."
+                : isAdmin
+                  ? "Click Add Officer to create your first contact."
+                  : "No contacts have been added yet."}
+            </p>
+            {!search && isAdmin && (
+              <button type="button" className="add-contact-btn" onClick={openAddForm}>
+                <FaPlus /> Add Officer
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
