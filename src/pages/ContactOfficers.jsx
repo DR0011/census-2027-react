@@ -4,7 +4,7 @@ import {
   FaSearch, FaTimes, FaSave, FaThLarge, FaList, FaMapMarkerAlt
 } from "react-icons/fa";
 import "./ContactOfficers.css";
-import "./ContactOfficersScroll.css";
+
 
 const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
 const API = `${API_BASE}/contact-officers`;
