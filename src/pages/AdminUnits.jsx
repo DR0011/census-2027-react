@@ -17,12 +17,11 @@ const STEPS = [
 const DEPTH = { state: 1, district: 2, subdistrict: 3, village: 4, town: 4, ward: 5 };
 const NEXT = { state: "district", district: "subdistrict", subdistrict: "village", village: "hlb", town: "ward", ward: "hlb" };
 const PARAMS = ["stateCode", "districtCode", "subdistrictCode", "villageTownCode", "wardCode"];
-// levels that have a type (village: RV, FV, UV ... / town: M, M.Corp ...)
+// levels that have a type (village: RV, FV, UV, CT ... / town: M, M.Corp ...)
 const TYPED = ["village", "town"];
 
 // column order for the village and town tables:
 // district, sub-district, then village / town columns, then all other columns
-// (state and any other column keep their database order after these)
 const VT_COLUMN_ORDER = [
   "revdtsh2027", "dtname2027",
   "revsdsh2027", "sdname2027",
@@ -31,12 +30,14 @@ const VT_COLUMN_ORDER = [
   "vtru2027",
 ];
 
-// columns that are not shown in any table (compared without case, spaces or _)
+// columns that are not shown in any table (compared without case, spaces, dots or _)
 const clean = (text) => String(text).toLowerCase().replace(/[^a-z0-9]/g, "");
 const HIDDEN = new Set([
   "loca2027", "stmd2027", "stcivic2027", "dtmd2027", "pcosh2027", "population2011",
   "cmms_hlo_remark", "hlo_ch_deffp_remark", "read_stsh2027", "vtmd2027", "sdmd2027",
-  "rv", "fv", "uv", "ct", "m", "m_corp", "ina", "cb", "na", "mci"  ,"fullog","partog",
+  "rv", "fv", "uv", "ct", "m", "m_corp", "ina", "cb", "na", "mci", "fullog", "partog",
+  // removed columns
+  "wardname", "wardno", "col_28", "col_29", "hmname2027",
 ].map(clean));
 const isVisible = ([column, label]) => !HIDDEN.has(clean(column)) && !HIDDEN.has(clean(label));
 
@@ -64,22 +65,54 @@ function orderColumns(list, order, groups = []) {
 }
 
 // column order for the State / UT table: vl and tw come right after sd,
-// the other columns (rv, fv, uv, ct, m ...) keep their database order after these
+// the other columns keep their database order after these
 const STATE_COLUMN_ORDER = ["stsh2027", "stname2027", "dt", "sd", "vl", "tw"];
 
 // headings that replace the database column names (shown in the table and in Excel)
-const COLUMN_LABELS = { stsh2027: "State / UT Code", dt: "Districts", sd: "Sub-Districts", vl: "Villages", tw: "Towns", wd: "Wards", hlbs: "HLBs"};
+const COLUMN_LABELS = {
+  stsh2027: "State / UT Code", stname2027: "State / UT Name",
+  revdtsh2027: "District Code", dtname2027: "District Name",
+  revsdsh2027: "Sub-District Code", sdname2027: "Sub-District Name",
+  revvtsh2027: "Village / Town Code", vtname2027: "Village / Town Name",
+  dt: "Districts", sd: "Sub-Districts", vl: "Villages", tw: "Towns", wd: "Wards", hlbs: "HLBs",
+};
 
-// the column order and headings to use for each level (levels not listed keep the database order)
+// "stname2027" / "some_column" -> "Stname2027" / "Some Column" (first letter of every word in capitals)
+const titleCase = (text) => String(text).replace(/_/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase());
+
+// State / UT Code and State / UT Name always come right after Sr. No. in every table
+const LEAD_COLUMNS = ["stsh2027", "stname2027"];
+
+// the column order and headings to use for each level
 function arrangeColumns(level, columns) {
-  const list = columns.map(([name, label]) => [name, COLUMN_LABELS[String(name).toLowerCase()] || label]);
-  if (TYPED.includes(level)) return orderColumns(list, VT_COLUMN_ORDER, COLUMN_GROUPS);
-  if (level === "state") return orderColumns(list, STATE_COLUMN_ORDER);
-  return list;
+  let list = columns.map(([name, label]) => [name, COLUMN_LABELS[String(name).toLowerCase()] || titleCase(label)]);
+  if (TYPED.includes(level)) list = orderColumns(list, VT_COLUMN_ORDER, COLUMN_GROUPS);
+  else if (level === "state") list = orderColumns(list, STATE_COLUMN_ORDER);
+  const rank = (c) => {
+    const i = LEAD_COLUMNS.indexOf(String(c[0]).toLowerCase());
+    return i === -1 ? LEAD_COLUMNS.length : i;
+  };
+  // stable sort: state code and name first, everything else keeps its place
+  return list
+    .map((col, i) => ({ col, i }))
+    .sort((a, b) => rank(a.col) - rank(b.col) || a.i - b.i)
+    .map(({ col }) => col);
 }
 
-// town type boxes that should not be shown
+// type boxes that should not be shown
 const HIDDEN_TYPES = new Set(["M Corp (Part)"].map(clean));
+
+// CT is a town type, but it is shown with the villages
+const isCT = (text) => clean(text) === "ct";
+
+// read a value from a row even when the API returns the key in a different case
+const getValue = (row, key) => {
+  if (!row) return undefined;
+  if (row[key] !== undefined) return row[key];
+  const wanted = clean(key);
+  const found = Object.keys(row).find((k) => clean(k) === wanted);
+  return found === undefined ? undefined : row[found];
+};
 
 async function getJson(url, signal) {
   const res = await fetch(url, { signal });
@@ -97,7 +130,7 @@ export default function AdminUnits() {
   const [sort, setSort] = useState({ sort: "", dir: "asc" });
   const [page, setPage] = useState(1);
   const [type, setType] = useState(""); // selected village / town type
-  const [types, setTypes] = useState([]); // [{ type, count }]
+  const [typeList, setTypeList] = useState({ village: [], town: [] }); // [{ type, count }]
   const [counts, setCounts] = useState([]);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -106,6 +139,11 @@ export default function AdminUnits() {
   const scope = Object.fromEntries(path.map((item, i) => [PARAMS[i], item.code]));
   const scopeQuery = new URLSearchParams(scope).toString();
   const tableQuery = new URLSearchParams({ ...scope, ...sort, search, ...(type ? { type } : {}) }).toString();
+
+  // only state / district / sub-district decide the type counts
+  const scope3Query = new URLSearchParams(
+    Object.fromEntries(path.slice(0, 3).map((item, i) => [PARAMS[i], item.code]))
+  ).toString();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,23 +157,38 @@ export default function AdminUnits() {
     return () => controller.abort();
   }, [scopeQuery]);
 
-  // type boxes (RV / FV / UV, M / M.Corp ...) for the current village or town list
+  // village and town types (RV / FV / UV, M / M.Corp, CT ...), loaded together
+  // so that CT can move from the town list to the village list
   useEffect(() => {
-    setTypes([]);
-    if (!TYPED.includes(level)) return;
     const controller = new AbortController();
-    getJson(`${API_URL}/types?level=${level}&${scopeQuery}`, controller.signal)
-      .then((body) => setTypes((body.data || []).filter((item) => !HIDDEN_TYPES.has(clean(item.type)))))
-      .catch(() => {});
+    setTypeList({ village: [], town: [] });
+    Promise.all(
+      ["village", "town"].map((l) =>
+        getJson(`${API_URL}/types?level=${l}&${scope3Query}`, controller.signal)
+          .then((body) => (body.data || []).filter((item) => !HIDDEN_TYPES.has(clean(item.type))))
+          .catch(() => [])
+      )
+    ).then(([village, town]) => setTypeList({ village, town }));
     return () => controller.abort();
-  }, [level, scopeQuery]);
+  }, [scope3Query]);
+
+  // CT moves from the town boxes to the village boxes
+  const ctItem = typeList.town.find((item) => isCT(item.type));
+  const ctCount = Number(ctItem?.count || 0);
+  const types =
+    level === "village" ? [...typeList.village.filter((i) => !isCT(i.type)), ...(ctItem ? [ctItem] : [])]
+    : level === "town" ? typeList.town.filter((i) => !isCT(i.type))
+    : [];
+
+  // CT rows live in the town table, so Village + CT reads from the town endpoint
+  const source = level === "village" && isCT(type) ? "town" : level;
 
   useEffect(() => {
     const controller = new AbortController();
     setResult(null);
     setError("");
     const timer = setTimeout(() => {
-      getJson(`${API_URL}/${level}?${tableQuery}&page=${page}`, controller.signal)
+      getJson(`${API_URL}/${source}?${tableQuery}&page=${page}`, controller.signal)
         .then(setResult)
         .catch((err) => err.name !== "AbortError" && setError(err.message));
     }, 250);
@@ -143,7 +196,7 @@ export default function AdminUnits() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [level, tableQuery, page]);
+  }, [level, source, tableQuery, page]);
 
   const open = (nextLevel, nextPath = path) => {
     const newPath = nextPath.slice(0, (DEPTH[nextLevel] ?? 6) - 1);
@@ -165,14 +218,18 @@ export default function AdminUnits() {
   };
 
   const selectRow = (row) => {
-    if (level === "hlb") return setHlb(row.hlb2027);
+    if (level === "hlb") return setHlb(getValue(row, "hlb2027"));
+    // CT rows are shown in the village table but belong to towns, so they open wards
+    const viewKind = level === "village" && isCT(type) ? "town" : level;
     // which box each step belongs to (wards belong to towns)
-    const kind = level === "village" || level === "town" ? level : path[3]?.from || "town";
+    const kind = TYPED.includes(level) ? viewKind : path[3]?.from || "town";
     const from = ["state", "district", "subdistrict", kind, "ward"];
     const next = STEPS.slice(0, DEPTH[level]).map(([code, name], i) => ({
-      code: row[code], name: row[name], from: from[i], to: NEXT[from[i]],
+      code: getValue(row, code), name: getValue(row, name), from: from[i], to: NEXT[from[i]],
     }));
-    open(NEXT[level], next);
+    // the code is needed to load the next level
+    if (next.some((item) => item.code === undefined || item.code === null)) return;
+    open(NEXT[viewKind], next);
   };
 
   // go back to exactly the previous view (same page, search, sort and type)
@@ -206,11 +263,12 @@ export default function AdminUnits() {
       const book = XLSX.utils.book_new();
       for (const key of levels) {
         const query = levels.length > 1 ? "" : tableQuery;
-        const { columns, data } = await getJson(`${API_URL}/${key}?${query}&all=1`);
-        // Excel uses the same column order as the table on screen
-        const ordered = arrangeColumns(key, columns);
+        const endpoint = levels.length === 1 && key === "village" && isCT(type) ? "town" : key;
+        const { columns, data } = await getJson(`${API_URL}/${endpoint}?${query}&all=1`);
+        // Excel uses the same hidden columns and column order as the table on screen
+        const ordered = arrangeColumns(key, columns.filter(isVisible));
         const rows = data.map((row, i) =>
-          Object.fromEntries([["Sr. No.", i + 1], ...ordered.map(([c, label]) => [label, row[c]])])
+          Object.fromEntries([["Sr. No.", i + 1], ...ordered.map(([c, label]) => [label, getValue(row, c)])])
         );
         XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows), LABELS[key].replace("/", "-"));
       }
@@ -226,9 +284,9 @@ export default function AdminUnits() {
   const isBlank = (value) => ["", "-"].includes(String(value ?? "").trim());
   const visibleColumns = result
     ? result.columns.filter((col) =>
-        isVisible(col) && (level !== "hlb" || result.data.some((row) => !isBlank(row[col[0]]))))
+        isVisible(col) && (level !== "hlb" || result.data.some((row) => !isBlank(getValue(row, col[0])))))
     : [];
-  // village and town tables: state, district, sub-district first, then village / town columns
+  // state code and name first, then the level's own column order
   const columns = arrangeColumns(level, visibleColumns);
 
   return (
@@ -255,7 +313,12 @@ export default function AdminUnits() {
           // name clicked for this box (empty until something is selected)
           const item = path.find((p) => p.from === key);
           const selected = key === "hlb" ? hlb : item && (item.name || item.code);
-          const count = counts[depth]?.[key];
+          let count = counts[depth]?.[key];
+          // CT is counted with villages, not with towns
+          if (count !== undefined) {
+            if (key === "village") count = Number(count) + ctCount;
+            if (key === "town") count = Math.max(0, Number(count) - ctCount);
+          }
           // show a dash instead of 0
           const value = selected || (count === undefined ? "..." : Number(count) === 0 ? "-" : count);
           return (
@@ -330,7 +393,10 @@ export default function AdminUnits() {
                   {result.data.map((row, i) => (
                     <tr key={row.row_id} onClick={() => selectRow(row)}>
                       <td className="serial-col">{(page - 1) * 50 + i + 1}</td>
-                      {columns.map(([column]) => <td key={column}>{row[column] || row[column] === 0 ? row[column] : "-"}</td>)}
+                      {columns.map(([column]) => {
+                        const value = getValue(row, column);
+                        return <td key={column}>{value || value === 0 ? value : "-"}</td>;
+                      })}
                     </tr>
                   ))}
                 </tbody>
