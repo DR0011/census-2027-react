@@ -28,6 +28,8 @@ const VT_COLUMN_ORDER = [
   "revdtsh2027", "dtname2027",
   "revsdsh2027", "sdname2027",
   "revvtsh2027", "vtname2027",
+  "vtcivic2027", // RV, FV, UV for villages; M, M.Corp ... for towns
+  "vtru2027",
 ];
 
 // columns that are not shown in any table (compared without case, spaces or _)
