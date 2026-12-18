@@ -20,6 +20,16 @@ const PARAMS = ["stateCode", "districtCode", "subdistrictCode", "villageTownCode
 // levels that have a type (village: RV, FV, UV ... / town: M, M.Corp ...)
 const TYPED = ["village", "town"];
 
+// column order for the village and town tables:
+// state, district and sub-district columns first, then the village / town columns
+// (any other column keeps its database order after these)
+const VT_COLUMN_ORDER = [
+  "stsh2027", "stname2027",
+  "revdtsh2027", "dtname2027",
+  "revsdsh2027", "sdname2027",
+  "revvtsh2027", "vtname2027",
+];
+
 // columns that are not shown in any table (compared without case, spaces or _)
 const clean = (text) => String(text).toLowerCase().replace(/[^a-z0-9]/g, "");
 const HIDDEN = new Set([
@@ -27,6 +37,18 @@ const HIDDEN = new Set([
   "cmms_hlo_remark", "hlo_ch_deffp_remark", "read_stsh2027", "vtmd2027", "sdmd2027",
 ].map(clean));
 const isVisible = ([column, label]) => !HIDDEN.has(clean(column)) && !HIDDEN.has(clean(label));
+
+// move the columns listed in `order` to the front, in that order; the rest keep their position
+function orderColumns(list, order) {
+  const rank = (column) => {
+    const index = order.indexOf(String(column).toLowerCase());
+    return index === -1 ? order.length : index;
+  };
+  return list
+    .map((col, i) => ({ col, i }))
+    .sort((a, b) => rank(a.col[0]) - rank(b.col[0]) || a.i - b.i)
+    .map(({ col }) => col);
+}
 
 // town type boxes that should not be shown
 const HIDDEN_TYPES = new Set(["M Corp (Part)"].map(clean));
@@ -157,8 +179,10 @@ export default function AdminUnits() {
       for (const key of levels) {
         const query = levels.length > 1 ? "" : tableQuery;
         const { columns, data } = await getJson(`${API_URL}/${key}?${query}&all=1`);
+        // Excel uses the same column order as the table on screen
+        const ordered = TYPED.includes(key) ? orderColumns(columns, VT_COLUMN_ORDER) : columns;
         const rows = data.map((row, i) =>
-          Object.fromEntries([["Sr. No.", i + 1], ...columns.map(([c, label]) => [label, row[c]])])
+          Object.fromEntries([["Sr. No.", i + 1], ...ordered.map(([c, label]) => [label, row[c]])])
         );
         XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows), LABELS[key].replace("/", "-"));
       }
@@ -172,10 +196,12 @@ export default function AdminUnits() {
   const pages = result ? Math.max(1, Math.ceil(result.total / 50)) : 1;
   // the HLB table also drops columns that are blank in every row shown
   const isBlank = (value) => ["", "-"].includes(String(value ?? "").trim());
-  const columns = result
+  const visibleColumns = result
     ? result.columns.filter((col) =>
         isVisible(col) && (level !== "hlb" || result.data.some((row) => !isBlank(row[col[0]]))))
     : [];
+  // village and town tables: state, district, sub-district first, then village / town columns
+  const columns = TYPED.includes(level) ? orderColumns(visibleColumns, VT_COLUMN_ORDER) : visibleColumns;
 
   return (
     <div className="admin-page">
