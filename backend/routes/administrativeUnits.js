@@ -18,6 +18,8 @@ const TITLES = {
 const FIRST_STATE_CODE = "25";
 const TYPE_COLUMN = "vtcivic2027"; // RV, FV, UV for villages; M, M.Corp ... for towns
 const IS_VILLAGE = `${TYPE_COLUMN} IN ('RV', 'FV', 'UV')`;
+// "M Corp (Part)" rows are not listed anywhere (compared without spaces, dots or brackets)
+const NOT_HIDDEN_TYPE = `LOWER(REPLACE(REPLACE(REPLACE(REPLACE(${TYPE_COLUMN}, ' ', ''), '.', ''), '(', ''), ')', '')) <> 'mcorppart'`;
 
 // filters: how many of FILTERS apply to this level
 // typed: the level can be filtered with ?type=RV
@@ -28,7 +30,7 @@ const LEVELS = {
   district: { table: "vw_dt2027", filters: 1, order: ["revdtsh2027"] },
   subdistrict: { table: "vw_sd2027", filters: 2, order: ["revdtsh2027", "revsdsh2027"] },
   village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"] },
-  town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE}`, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"] },
+  town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE} AND ${NOT_HIDDEN_TYPE}`, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"] },
   ward: { table: "xl_wd2027", filters: 4 },
   hlb: { table: "xl_hlb2027", filters: 5 },
 };

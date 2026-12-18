@@ -334,8 +334,16 @@ export default function AdminUnits() {
           const item = path.find((p) => p.from === key);
           const selected = key === "hlb" ? hlb : item && (item.name || item.code);
           let count = counts[depth]?.[key];
-          // CT is counted with villages, not with towns
-          if (count !== undefined) {
+          // CT is counted with villages, not with towns.
+          // Once the type boxes are loaded, the number is the sum of the visible type boxes,
+          // so the Village / Town box always matches the boxes below it (hidden types such as
+          // "M Corp (Part)" are not counted)
+          const total = (list) => list.reduce((sum, i) => sum + Number(i.count || 0), 0);
+          if (key === "village" && typeList.village.length) {
+            count = total(typeList.village.filter((i) => !isCT(i.type))) + ctCount;
+          } else if (key === "town" && typeList.town.length) {
+            count = total(typeList.town.filter((i) => !isCT(i.type)));
+          } else if (count !== undefined) {
             if (key === "village") count = Number(count) + ctCount;
             if (key === "town") count = Math.max(0, Number(count) - ctCount);
           }
