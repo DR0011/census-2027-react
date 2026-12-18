@@ -67,8 +67,12 @@ function orderColumns(list, order, groups = []) {
 // the other columns (rv, fv, uv, ct, m ...) keep their database order after these
 const STATE_COLUMN_ORDER = ["stsh2027", "stname2027", "dt", "sd", "vl", "tw"];
 
-// the column order to use for each level (levels not listed keep the database order)
-function arrangeColumns(level, list) {
+// headings that replace the database column names (shown in the table and in Excel)
+const COLUMN_LABELS = { vl: "Villages", tw: "Towns" };
+
+// the column order and headings to use for each level (levels not listed keep the database order)
+function arrangeColumns(level, columns) {
+  const list = columns.map(([name, label]) => [name, COLUMN_LABELS[String(name).toLowerCase()] || label]);
   if (TYPED.includes(level)) return orderColumns(list, VT_COLUMN_ORDER, COLUMN_GROUPS);
   if (level === "state") return orderColumns(list, STATE_COLUMN_ORDER);
   return list;
