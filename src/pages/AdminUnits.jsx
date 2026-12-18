@@ -86,8 +86,10 @@ const LEAD_COLUMNS = ["stsh2027", "stname2027"];
 // the column order and headings to use for each level
 function arrangeColumns(level, columns) {
   let list = columns.map(([name, label]) => [name, COLUMN_LABELS[String(name).toLowerCase()] || titleCase(label)]);
-  if (TYPED.includes(level)) list = orderColumns(list, VT_COLUMN_ORDER, COLUMN_GROUPS);
-  else if (level === "state") list = orderColumns(list, STATE_COLUMN_ORDER);
+  // state table has its own order; every other table follows the village sequence:
+  // state, district, sub-district, village / town, then the remaining columns
+  if (level === "state") list = orderColumns(list, STATE_COLUMN_ORDER);
+  else list = orderColumns(list, VT_COLUMN_ORDER, COLUMN_GROUPS);
   const rank = (c) => {
     const i = LEAD_COLUMNS.indexOf(String(c[0]).toLowerCase());
     return i === -1 ? LEAD_COLUMNS.length : i;
