@@ -36,7 +36,7 @@ const clean = (text) => String(text).toLowerCase().replace(/[^a-z0-9]/g, "");
 const HIDDEN = new Set([
   "loca2027", "stmd2027", "stcivic2027", "dtmd2027", "pcosh2027", "population2011",
   "cmms_hlo_remark", "hlo_ch_deffp_remark", "read_stsh2027", "vtmd2027", "sdmd2027",
-  "rv", "fv", "uv", "ct", "m", "m_corp", "ina", "cb", "na", "mci",
+  "rv", "fv", "uv", "ct", "m", "m_corp", "ina", "cb", "na", "mci"  ,"fullog","partog",
 ].map(clean));
 const isVisible = ([column, label]) => !HIDDEN.has(clean(column)) && !HIDDEN.has(clean(label));
 
@@ -68,7 +68,7 @@ function orderColumns(list, order, groups = []) {
 const STATE_COLUMN_ORDER = ["stsh2027", "stname2027", "dt", "sd", "vl", "tw"];
 
 // headings that replace the database column names (shown in the table and in Excel)
-const COLUMN_LABELS = { stsh2027: "State / UT Code", dt: "Districts", sd: "Subdistricts", vl: "Villages", tw: "Towns", wd: "Wards", hlbs: "HLBs"};
+const COLUMN_LABELS = { stsh2027: "State / UT Code", dt: "Districts", sd: "Sub-Districts", vl: "Villages", tw: "Towns", wd: "Wards", hlbs: "HLBs"};
 
 // the column order and headings to use for each level (levels not listed keep the database order)
 function arrangeColumns(level, columns) {

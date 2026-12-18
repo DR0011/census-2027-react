@@ -21,8 +21,8 @@ const IS_VILLAGE = `${TYPE_COLUMN} IN ('RV', 'FV', 'UV')`;
 // typed: the level can be filtered with ?type=RV
 const LEVELS = {
   state: { table: "vw_st2027", filters: 0 }, // vw_st2027 is a view (no row_id column)
-  district: { table: "xl_dt2027", filters: 1 },
-  subdistrict: { table: "xl_sd2027", filters: 2 },
+  district: { table: "vw_dt2027", filters: 1 },
+  subdistrict: { table: "vw_sd2027", filters: 2 },
   village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE, typed: true },
   town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE}`, typed: true },
   ward: { table: "xl_wd2027", filters: 4 },
