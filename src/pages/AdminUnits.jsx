@@ -36,6 +36,7 @@ const clean = (text) => String(text).toLowerCase().replace(/[^a-z0-9]/g, "");
 const HIDDEN = new Set([
   "loca2027", "stmd2027", "stcivic2027", "dtmd2027", "pcosh2027", "population2011",
   "cmms_hlo_remark", "hlo_ch_deffp_remark", "read_stsh2027", "vtmd2027", "sdmd2027",
+  "rv", "fv", "uv", "ct", "m", "m_corp", "ina", "cb", "na", "mci",
 ].map(clean));
 const isVisible = ([column, label]) => !HIDDEN.has(clean(column)) && !HIDDEN.has(clean(label));
 
