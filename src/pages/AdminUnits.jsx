@@ -68,7 +68,7 @@ function orderColumns(list, order, groups = []) {
 const STATE_COLUMN_ORDER = ["stsh2027", "stname2027", "dt", "sd", "vl", "tw"];
 
 // headings that replace the database column names (shown in the table and in Excel)
-const COLUMN_LABELS = { vl: "Villages", tw: "Towns" };
+const COLUMN_LABELS = { stsh2027: "State / UT Code", DT: "Districts", SD: "Subdistricts", vl: "Villages", tw: "Towns", wd: "Wards", hlbs: "HLBs"};
 
 // the column order and headings to use for each level (levels not listed keep the database order)
 function arrangeColumns(level, columns) {
