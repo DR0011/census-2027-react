@@ -21,10 +21,9 @@ const PARAMS = ["stateCode", "districtCode", "subdistrictCode", "villageTownCode
 const TYPED = ["village", "town"];
 
 // column order for the village and town tables:
-// state, district and sub-district columns first, then the village / town columns
-// (any other column keeps its database order after these)
+// district, sub-district, then village / town columns, then all other columns
+// (state and any other column keep their database order after these)
 const VT_COLUMN_ORDER = [
-  "stsh2027", "stname2027",
   "revdtsh2027", "dtname2027",
   "revsdsh2027", "sdname2027",
   "revvtsh2027", "vtname2027",
@@ -40,17 +39,17 @@ const HIDDEN = new Set([
 ].map(clean));
 const isVisible = ([column, label]) => !HIDDEN.has(clean(column)) && !HIDDEN.has(clean(label));
 
-// groups, in the order they are shown: state, district, sub-district, village / town, everything else
-// a column joins a group by the start of its name (stname2027, revdtsh2027, sdname2027, vtru2027 ...)
-const COLUMN_GROUPS = [/^(rev)?st/, /^(rev)?dt/, /^(rev)?sd/, /^(rev)?vt/];
+// groups, in the order they are shown: district, sub-district, village / town, then every other column
+// a column joins a group by the start of its name (revdtsh2027, sdname2027, vtru2027 ...)
+const COLUMN_GROUPS = [/^(rev)?dt/, /^(rev)?sd/, /^(rev)?vt/];
 
 // sort the columns by group, so every sub-district column comes before the village / town columns;
 // inside a group the columns listed in `order` come first, the rest keep their database position
-function orderColumns(list, order) {
+function orderColumns(list, order, groups = []) {
   const group = (column) => {
     const name = String(column).toLowerCase();
-    const found = COLUMN_GROUPS.findIndex((pattern) => pattern.test(name));
-    return found === -1 ? COLUMN_GROUPS.length : found;
+    const found = groups.findIndex((pattern) => pattern.test(name));
+    return found === -1 ? groups.length : found;
   };
   const position = (column) => {
     const index = order.indexOf(String(column).toLowerCase());
@@ -61,6 +60,17 @@ function orderColumns(list, order) {
     .sort((a, b) =>
       group(a.col[0]) - group(b.col[0]) || position(a.col[0]) - position(b.col[0]) || a.i - b.i)
     .map(({ col }) => col);
+}
+
+// column order for the State / UT table: vl and tw come right after sd,
+// the other columns (rv, fv, uv, ct, m ...) keep their database order after these
+const STATE_COLUMN_ORDER = ["stsh2027", "stname2027", "dt", "sd", "vl", "tw"];
+
+// the column order to use for each level (levels not listed keep the database order)
+function arrangeColumns(level, list) {
+  if (TYPED.includes(level)) return orderColumns(list, VT_COLUMN_ORDER, COLUMN_GROUPS);
+  if (level === "state") return orderColumns(list, STATE_COLUMN_ORDER);
+  return list;
 }
 
 // town type boxes that should not be shown
@@ -193,7 +203,7 @@ export default function AdminUnits() {
         const query = levels.length > 1 ? "" : tableQuery;
         const { columns, data } = await getJson(`${API_URL}/${key}?${query}&all=1`);
         // Excel uses the same column order as the table on screen
-        const ordered = TYPED.includes(key) ? orderColumns(columns, VT_COLUMN_ORDER) : columns;
+        const ordered = arrangeColumns(key, columns);
         const rows = data.map((row, i) =>
           Object.fromEntries([["Sr. No.", i + 1], ...ordered.map(([c, label]) => [label, row[c]])])
         );
@@ -214,7 +224,7 @@ export default function AdminUnits() {
         isVisible(col) && (level !== "hlb" || result.data.some((row) => !isBlank(row[col[0]]))))
     : [];
   // village and town tables: state, district, sub-district first, then village / town columns
-  const columns = TYPED.includes(level) ? orderColumns(visibleColumns, VT_COLUMN_ORDER) : visibleColumns;
+  const columns = arrangeColumns(level, visibleColumns);
 
   return (
     <div className="admin-page">
