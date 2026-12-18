@@ -19,12 +19,14 @@ const IS_VILLAGE = `${TYPE_COLUMN} IN ('RV', 'FV', 'UV')`;
 
 // filters: how many of FILTERS apply to this level
 // typed: the level can be filtered with ?type=RV
+// order: default sort (used when the page has not clicked a column heading);
+//        columns that do not exist in the table are skipped
 const LEVELS = {
   state: { table: "vw_st2027", filters: 0 }, // vw_st2027 is a view (no row_id column)
-  district: { table: "vw_dt2027", filters: 1 },
-  subdistrict: { table: "vw_sd2027", filters: 2 },
-  village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE, typed: true },
-  town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE}`, typed: true },
+  district: { table: "vw_dt2027", filters: 1, order: ["revdtsh2027"] },
+  subdistrict: { table: "vw_sd2027", filters: 2, order: ["revdtsh2027", "revsdsh2027"] },
+  village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"] },
+  town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE}`, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"] },
   ward: { table: "xl_wd2027", filters: 4 },
   hlb: { table: "xl_hlb2027", filters: 5 },
 };
@@ -125,24 +127,29 @@ router.get("/:level", async (req, res) => {
     const columns = await getColumns(level.table);
     const { clause, params } = buildWhere(level, req.query, columns);
 
-    // tables sort by row_id by default; views (no row_id) sort by their first column
-    const defaultSort = columns.hasRowId ? "row_id" : columns[0][0];
-    const sort = columns.some(([c]) => c === req.query.sort) ? req.query.sort : defaultSort;
+    // sorting: a clicked column heading wins; otherwise the level's default order
+    // (district code, sub-district code, village code ...); otherwise row_id,
+    // or the first column for views that have no row_id
     const direction = req.query.dir === "desc" ? "DESC" : "ASC";
+    const clicked = columns.some(([c]) => c === req.query.sort);
+    const defaults = (level.order || []).filter((name) => columns.some(([c]) => c === name));
+    const fallback = defaults.length ? defaults : [columns.hasRowId ? "row_id" : columns[0][0]];
+    const sortColumns = clicked ? [req.query.sort] : fallback;
+    const orderBy =
+      sortColumns.map((c) => `\`${c}\` ${direction}`).join(", ") +
+      (columns.hasRowId && !sortColumns.includes("row_id") ? ", row_id" : "");
+
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = req.query.all === "1" ? "" : `LIMIT 50 OFFSET ${(page - 1) * 50}`;
     const names = columns.map(([c]) => `\`${c}\``).join(", ");
 
     // views have no row_id, so generate one (needs MySQL 8+).
     // On MySQL 5.7 or older, replace the ROW_NUMBER() line with: `\`stsh2027\` AS row_id`
-    const idSelect = columns.hasRowId
-      ? "row_id"
-      : `ROW_NUMBER() OVER (ORDER BY \`${sort}\` ${direction}) AS row_id`;
-    const tieBreak = columns.hasRowId ? ", row_id" : "";
+    const idSelect = columns.hasRowId ? "row_id" : `ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS row_id`;
 
     const [data] = await db.query(
       `SELECT ${idSelect}, ${names} FROM ${level.table} ${clause}
-       ORDER BY \`${sort}\` ${direction}${tieBreak} ${limit}`,
+       ORDER BY ${orderBy} ${limit}`,
       params
     );
     res.json({ columns, data, total: await count(level, req.query) });
