@@ -37,7 +37,7 @@ const HIDDEN = new Set([
   "cmms_hlo_remark", "hlo_ch_deffp_remark", "read_stsh2027", "vtmd2027", "sdmd2027",
   "rv", "fv", "uv", "ct", "m", "m_corp", "ina", "cb", "na", "mci", "fullog", "partog",
   // removed columns
-  "wardname", "wardno", "col_28", "col_29", "hmname2027",
+  "wardname", "wardno", "col_28", "col_29", "hmname2027", "Type", "Chargeid2027", "Ward Code", "Chsh2027",
 ].map(clean));
 const isVisible = ([column, label]) => !HIDDEN.has(clean(column)) && !HIDDEN.has(clean(label));
 
@@ -109,8 +109,14 @@ const isCT = (text) => clean(text) === "ct";
 const getValue = (row, key) => {
   if (!row) return undefined;
   if (row[key] !== undefined) return row[key];
+  const keys = Object.keys(row);
   const wanted = clean(key);
-  const found = Object.keys(row).find((k) => clean(k) === wanted);
+  let found = keys.find((k) => clean(k) === wanted);
+  if (found === undefined) {
+    // same column with a different year / "rev" prefix, e.g. stsh2027 ~ stsh2026, revdtsh2027 ~ dtsh2027
+    const stem = (text) => clean(text).replace(/^rev/, "").replace(/20\d\d$/, "");
+    if (stem(key).length >= 3) found = keys.find((k) => stem(k) === stem(key));
+  }
   return found === undefined ? undefined : row[found];
 };
 
@@ -224,11 +230,23 @@ export default function AdminUnits() {
     // which box each step belongs to (wards belong to towns)
     const kind = TYPED.includes(level) ? viewKind : path[3]?.from || "town";
     const from = ["state", "district", "subdistrict", kind, "ward"];
-    const next = STEPS.slice(0, DEPTH[level]).map(([code, name], i) => ({
-      code: getValue(row, code), name: getValue(row, name), from: from[i], to: NEXT[from[i]],
-    }));
+    const next = STEPS.slice(0, DEPTH[level]).map(([code, name], i) => {
+      let c = getValue(row, code);
+      let n = getValue(row, name);
+      // last resort for the State / UT table: its first two columns are the state code and name
+      if (i === 0 && level === "state" && result?.columns?.length >= 2) {
+        if (c === undefined) c = getValue(row, result.columns[0][0]);
+        if (n === undefined) n = getValue(row, result.columns[1][0]);
+      }
+      return { code: c, name: n ?? c, from: from[i], to: NEXT[from[i]] };
+    });
     // the code is needed to load the next level
-    if (next.some((item) => item.code === undefined || item.code === null)) return;
+    const missing = STEPS.slice(0, DEPTH[level]).find(([code], i) => next[i].code === undefined || next[i].code === null);
+    if (missing) {
+      setError(`Column "${missing[0]}" not found in this row. Columns received: ${Object.keys(row).join(", ")}`);
+      return;
+    }
+    setError("");
     open(NEXT[viewKind], next);
   };
 
