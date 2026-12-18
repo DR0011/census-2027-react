@@ -38,15 +38,26 @@ const HIDDEN = new Set([
 ].map(clean));
 const isVisible = ([column, label]) => !HIDDEN.has(clean(column)) && !HIDDEN.has(clean(label));
 
-// move the columns listed in `order` to the front, in that order; the rest keep their position
+// groups, in the order they are shown: state, district, sub-district, village / town, everything else
+// a column joins a group by the start of its name (stname2027, revdtsh2027, sdname2027, vtru2027 ...)
+const COLUMN_GROUPS = [/^(rev)?st/, /^(rev)?dt/, /^(rev)?sd/, /^(rev)?vt/];
+
+// sort the columns by group, so every sub-district column comes before the village / town columns;
+// inside a group the columns listed in `order` come first, the rest keep their database position
 function orderColumns(list, order) {
-  const rank = (column) => {
+  const group = (column) => {
+    const name = String(column).toLowerCase();
+    const found = COLUMN_GROUPS.findIndex((pattern) => pattern.test(name));
+    return found === -1 ? COLUMN_GROUPS.length : found;
+  };
+  const position = (column) => {
     const index = order.indexOf(String(column).toLowerCase());
     return index === -1 ? order.length : index;
   };
   return list
     .map((col, i) => ({ col, i }))
-    .sort((a, b) => rank(a.col[0]) - rank(b.col[0]) || a.i - b.i)
+    .sort((a, b) =>
+      group(a.col[0]) - group(b.col[0]) || position(a.col[0]) - position(b.col[0]) || a.i - b.i)
     .map(({ col }) => col);
 }
 
