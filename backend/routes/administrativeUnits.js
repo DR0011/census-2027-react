@@ -14,6 +14,8 @@ const TITLES = {
   hlb2027: "HLB No.", fullhlb2027: "Full HLB Code",
   hlo_hh: "Households", hlo_pop: "Population",
 };
+// Gujarat is listed first in every table, then the UT rows (state code of Gujarat)
+const FIRST_STATE_CODE = "25";
 const TYPE_COLUMN = "vtcivic2027"; // RV, FV, UV for villages; M, M.Corp ... for towns
 const IS_VILLAGE = `${TYPE_COLUMN} IN ('RV', 'FV', 'UV')`;
 
@@ -135,9 +137,18 @@ router.get("/:level", async (req, res) => {
     const defaults = (level.order || []).filter((name) => columns.some(([c]) => c === name));
     const fallback = defaults.length ? defaults : [columns.hasRowId ? "row_id" : columns[0][0]];
     const sortColumns = clicked ? [req.query.sort] : fallback;
-    const orderBy =
-      sortColumns.map((c) => `\`${c}\` ${direction}`).join(", ") +
-      (columns.hasRowId && !sortColumns.includes("row_id") ? ", row_id" : "");
+    // default view: Gujarat rows first, then the UT rows (each in state code order);
+    // when a column heading is clicked, that column decides the order
+    const hasState = columns.some(([c]) => c === "stsh2027");
+    const lead =
+      !clicked && hasState
+        ? [`CASE WHEN \`stsh2027\` = '${FIRST_STATE_CODE}' THEN 0 ELSE 1 END ASC`, "`stsh2027` ASC"]
+        : [];
+    const orderBy = [
+      ...lead,
+      ...sortColumns.map((c) => `\`${c}\` ${direction}`),
+      ...(columns.hasRowId && !sortColumns.includes("row_id") ? ["row_id ASC"] : []),
+    ].join(", ");
 
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = req.query.all === "1" ? "" : `LIMIT 50 OFFSET ${(page - 1) * 50}`;
