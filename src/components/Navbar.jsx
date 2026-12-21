@@ -5,6 +5,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import "./Navbar.css";
+import "./NavbarMenu.css";
 
 function Navbar() {
   const navigate = useNavigate();
@@ -15,6 +16,8 @@ function Navbar() {
 
   const [userMenuOpen, setUserMenuOpen] =
     useState(false);
+
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Read logged-in user from sessionStorage/localStorage
   const user = (() => {
@@ -55,6 +58,7 @@ function Navbar() {
 
     setUserMenuOpen(false);
     setCorrespondenceOpen(false);
+    setMenuOpen(false);
 
     navigate("/login", { replace: true });
   };
@@ -91,10 +95,11 @@ function Navbar() {
     },
   ];
 
-  // Close dropdowns when route changes
+  // Close dropdowns and menu when route changes
   useEffect(() => {
     setCorrespondenceOpen(false);
     setUserMenuOpen(false);
+    setMenuOpen(false);
   }, [location.pathname]);
 
   const navLinkClass = ({ isActive }) =>
@@ -118,11 +123,30 @@ function Navbar() {
         }}
       >
         <span className="brand-icon">🏛️</span>
+        <span>Nodal's Web Portal</span>
         <span>Census 2027</span>
       </div>
 
+      {/* MENU BUTTON */}
+      <button
+        type="button"
+        className="menu-toggle"
+        onClick={() => setMenuOpen((open) => !open)}
+        aria-expanded={menuOpen}
+        aria-controls="main-menu"
+        aria-label={menuOpen ? "Close menu" : "Open menu"}
+      >
+        {menuOpen ? "✕" : "☰"}
+      </button>
+
       {/* NAVIGATION LINKS */}
-      <div className="navbar-links">
+      <div
+        id="main-menu"
+        className={menuOpen ? "navbar-links open" : "navbar-links"}
+        onClick={(e) => {
+          if (e.target.closest("a")) setMenuOpen(false);
+        }}
+      >
         {/* HOME: ADMIN + OFFICERS */}
         {(isAdmin || isOfficer) && (
           <NavLink to="/" end className={navLinkClass}>

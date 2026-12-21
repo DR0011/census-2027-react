@@ -71,8 +71,9 @@ function Login() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-header">
+           <p>Nodal's Web Portal</p>
           <h1>Census 2027</h1>
-          <p>Government of India</p>
+         
         </div>
 
         <form onSubmit={handleLogin}>

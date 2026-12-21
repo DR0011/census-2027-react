@@ -16,14 +16,14 @@ export default function Home() {
   return (
     <div className="placeholder-page home-page">
       <div className="inner">
-        <div className="hero">
+        {/* <div className="hero">
           <h1>Nodal's Web Portal</h1>
           <p>
             Census 2027 - Nodal's Web Portal. Use the quick links below or the navigation bar above to reach
             Administrative Units, Correspondence (Circulars, Notifications, Letters), Training material and
             Downloads.
           </p>
-        </div>
+        </div> */}
 
         <div className="quick-links">
           {LINKS.map((link) => (
