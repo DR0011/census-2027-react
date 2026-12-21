@@ -264,7 +264,7 @@ function RecordModal({ modal, setModal, saving, error, onSubmit, onClose }) {
                   id: `cd-${name}`, name, value: form[name], onChange: change, required,
                 };
                 return (
-                  <div key={name} className={`cd-field${type === "textarea" ? " cd-field-full" : ""}`}>
+                  <div key={name} className={`cd-field${type === "textarea" ? " cd-field-wide" : ""}`}>
                     <label htmlFor={props.id}>
                       {label}{required && <span className="cd-required"> *</span>}
                     </label>
@@ -278,7 +278,7 @@ function RecordModal({ modal, setModal, saving, error, onSubmit, onClose }) {
               })}
 
               {config.uploads.map(([uploadKey, label, link]) => (
-                <div className="cd-field cd-field-full" key={uploadKey}>
+                <div className="cd-field cd-field-wide" key={uploadKey}>
                   <label htmlFor={uploadKey}>Upload {label} (max 25 MB)</label>
                   <input id={uploadKey} type="file" accept="application/pdf,.pdf"
                     onChange={(e) => {
@@ -549,7 +549,7 @@ export default function CircularsDocuments() {
             <thead>
               <tr>
                 {config.columns.map(([label, , kind]) => (
-                  <th key={label}>
+                  <th key={label} className={kind === "desc" ? "cd-th-desc" : undefined}>
                     {kind === "date" ? (
                       <button type="button" title="Click to sort by date" className="cd-sort-btn"
                         onClick={() => setSortBy((s) => (s === "newest" ? "oldest" : "newest"))}>
