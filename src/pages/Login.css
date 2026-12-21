@@ -132,9 +132,21 @@
   font-size: 14px;
 }
 
-@media (max-width: 500px) {
+@media screen and (max-width: 500px) {
+  .login-page {
+    align-items: flex-start;
+    justify-content: center;
+    padding: 25px 15px;
+  }
+
   .login-card {
+    width: 100%;
+    max-width: 420px;
     padding: 25px 20px;
-    margin: 30px auto;
+    margin: 15px auto 0;
+  }
+
+  .login-header h1 {
+    font-size: 24px;
   }
 }
