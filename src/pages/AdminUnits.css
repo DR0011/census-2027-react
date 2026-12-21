@@ -23,33 +23,11 @@
 }
 
 /* Header */
-.admin-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 18px;
-  margin-bottom: 12px;
-}
+.admin-header { padding: 14px 18px; margin-bottom: 12px; }
 .admin-header h1 { margin: 0; font-size: 22px; }
 .admin-header p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
-.header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.excel-btn {
-  min-height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 7px;
-  background: var(--navy);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.full-excel-btn { background: var(--blue); }
-.excel-btn:hover:not(:disabled) { background: var(--navy-dark); }
 
-/* Count boxes: label top left, name or count bottom right */
+/* Count boxes */
 .count-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -114,7 +92,7 @@
 }
 .breadcrumb button:hover { text-decoration: underline; }
 
-/* Table */
+/* Table card */
 .table-card { min-width: 0; overflow: hidden; }
 .table-header, .table-footer {
   display: flex;
@@ -141,6 +119,8 @@
   cursor: pointer;
 }
 .admin-page button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Search and Excel button */
 .search-box {
   display: flex;
   align-items: center;
@@ -154,7 +134,23 @@
 }
 .search-box:focus-within { border-color: var(--blue); box-shadow: 0 0 0 2px #cfe0f3; }
 .search-box input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--navy); font-size: 16px; }
+.excel-icon-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: #1d6f42;
+  color: #fff;
+  cursor: pointer;
+}
+.excel-icon-btn:hover:not(:disabled) { filter: brightness(0.9); }
 
+/* Table */
 .table-scroll {
   width: 100%;
   max-height: 70vh;
@@ -187,8 +183,25 @@
 .admin-table tbody tr { cursor: pointer; }
 .admin-table tbody tr:nth-child(even) { background: #f8fbfe; }
 .admin-table tbody tr:hover { background: #e8f1fb; }
-/* Sr. No. column takes only the space it needs */
 .admin-table .serial-col { width: 1%; white-space: nowrap; text-align: center; }
+
+/* State / UT table: numbers centred, name column narrow */
+.admin-table.level-state th,
+.admin-table.level-state td { text-align: center; }
+.admin-table.level-state .col-stsh2027 { width: 1%; }
+.admin-table.level-state .col-stname2027 {
+  width: 220px;
+  max-width: 220px;
+  text-align: left;
+  white-space: normal;
+}
+
+/* District table: narrow name columns */
+.admin-table.level-district .col-stname2027,
+.admin-table.level-district .col-dtname2027 {
+  width: 180px;
+  white-space: normal;
+}
 
 /* Messages */
 .loading-box, .error-box, .empty-box { padding: 36px 16px; text-align: center; color: var(--muted); }
@@ -199,8 +212,6 @@
 /* Mobile */
 @media (max-width: 600px) {
   .admin-page { padding: 8px; }
-  .header-actions { width: 100%; }
-  .excel-btn { flex: 1; }
   .count-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .count-box { padding: 9px 11px; }
   .count-box:last-child { grid-column: 1 / -1; }
@@ -209,46 +220,16 @@
   .table-header, .table-footer { padding: 8px; }
   .admin-table th, .admin-table td { padding: 7px 6px; font-size: 14px; }
 
+  .admin-table.level-state .col-stname2027,
+  .admin-table.level-district .col-stname2027,
+  .admin-table.level-district .col-dtname2027 {
+    width: 130px;
+    min-width: 130px;
+  }
+
   /* keep Sr. No. visible while scrolling sideways */
   .admin-table .serial-col { position: sticky; left: 0; }
   .admin-table th.serial-col { z-index: 3; }
   .admin-table td.serial-col { background: #fff; border-right: 1px solid #e2e9f1; }
   .admin-table tbody tr:nth-child(even) td.serial-col { background: #f8fbfe; }
 }
-
-
-
-/* State / UT and District tables: narrow name columns */
-.admin-table.level-state .col-stname2027,
-.admin-table.level-district .col-stname2027,
-.admin-table.level-district .col-dtname2027 {
-  width: 180px;
-  white-space: normal;
-}
-
-@media (max-width: 600px) {
-  .admin-table.level-state .col-stname2027,
-  .admin-table.level-district .col-stname2027,
-  .admin-table.level-district .col-dtname2027 {
-    width: 120px;
-  }
-}
-
-
-/* Excel icon buttons beside the search box */
-.excel-icon-btn {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: #1d6f42;
-  color: #fff;
-  cursor: pointer;
-}
-.excel-icon-btn.full { background: #315b87; }
-.excel-icon-btn:hover:not(:disabled) { filter: brightness(0.9); }

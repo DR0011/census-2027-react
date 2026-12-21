@@ -405,11 +405,11 @@ export default function AdminUnits() {
               <input type="text" value={search} placeholder="Search..."
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
             </div>
-            <button type="button" className="excel-icon-btn" disabled={saving}
+            {/* <button type="button" className="excel-icon-btn" disabled={saving}
               title="Download current table" aria-label="Download current table"
               onClick={() => download([level], `census-2027-${level}.xlsx`)}>
               <ExcelIcon />
-            </button>
+            </button> */}
             <button type="button" className="excel-icon-btn full" disabled={saving}
               title="Download full data" aria-label="Download full data"
               onClick={() => download(BOXES.map(([key]) => key), "census-2027-full-data.xlsx")}>

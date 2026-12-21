@@ -331,3 +331,48 @@
   .contact-toolbar { align-items: stretch; flex-direction: column; }
   .contact-scroll { max-height: calc(100vh - 340px); }
 }
+
+
+/* ===== Coloured officer cards (6 colours repeat) ===== */
+.officer-card {
+  --accent: #2563eb;
+  --tint: #eff6ff;
+  --chip: #dbeafe;
+  border: 1px solid var(--chip);
+  border-top: 5px solid var(--accent);
+  background: linear-gradient(180deg, var(--tint) 0%, #fff 55%);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.officer-card:nth-child(6n+2) { --accent: #059669; --tint: #ecfdf5; --chip: #d1fae5; }
+.officer-card:nth-child(6n+3) { --accent: #7c3aed; --tint: #f5f3ff; --chip: #ede9fe; }
+.officer-card:nth-child(6n+4) { --accent: #c2410c; --tint: #fff7ed; --chip: #ffedd5; }
+.officer-card:nth-child(6n+5) { --accent: #be185d; --tint: #fdf2f8; --chip: #fce7f3; }
+.officer-card:nth-child(6n)   { --accent: #0e7490; --tint: #ecfeff; --chip: #cffafe; }
+
+.officer-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(15, 41, 71, 0.12);
+}
+
+.officer-card .officer-avatar {
+  background: var(--accent);
+  color: #fff;
+}
+
+.officer-card .officer-title h3 { color: var(--accent); }
+
+.officer-card .officer-office {
+  background: var(--chip);
+  border-left: 3px solid var(--accent);
+}
+
+.officer-card .officer-office svg,
+.officer-card .officer-details svg { color: var(--accent); }
+
+/* WhatsApp icon stays green */
+.officer-card .officer-details .whatsapp-link svg { color: #16a34a; }
+
+.officer-card .officer-details a:hover { color: var(--accent); }
+
+.officer-card .officer-actions button { background: #fff; }
