@@ -21,6 +21,10 @@ const IS_VILLAGE = `${TYPE_COLUMN} IN ('RV', 'FV', 'UV')`;
 // "M Corp (Part)" rows are not listed anywhere (compared without spaces, dots or brackets)
 const NOT_HIDDEN_TYPE = `LOWER(REPLACE(REPLACE(REPLACE(REPLACE(${TYPE_COLUMN}, ' ', ''), '.', ''), '(', ''), ')', '')) <> 'mcorppart'`;
 
+// rows per page: large levels load 500, all other levels load 50
+const LARGE_LEVELS = ["village", "ward", "hlb"];
+const MAX_PAGE_SIZE = 500;
+
 // filters: how many of FILTERS apply to this level
 // typed: the level can be filtered with ?type=RV
 // order: default sort (used when the page has not clicked a column heading);
@@ -122,7 +126,7 @@ router.get("/types", async (req, res) => {
   }
 });
 
-// table rows: 50 per page, or all=1 for Excel
+// table rows: paged (50 or 500 per page), or all=1 for Excel
 router.get("/:level", async (req, res) => {
   const level = LEVELS[req.params.level];
   if (!level) return res.status(404).json({ message: "Level not found." });
@@ -152,8 +156,11 @@ router.get("/:level", async (req, res) => {
       ...(columns.hasRowId && !sortColumns.includes("row_id") ? ["row_id ASC"] : []),
     ].join(", ");
 
+    // pagination: the frontend sends ?limit=, never more than MAX_PAGE_SIZE
+    const defaultSize = LARGE_LEVELS.includes(req.params.level) ? 500 : 50;
+    const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, parseInt(req.query.limit, 10) || defaultSize));
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = req.query.all === "1" ? "" : `LIMIT 50 OFFSET ${(page - 1) * 50}`;
+    const limit = req.query.all === "1" ? "" : `LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`;
     const names = columns.map(([c]) => `\`${c}\``).join(", ");
 
     // views have no row_id, so generate one (needs MySQL 8+).

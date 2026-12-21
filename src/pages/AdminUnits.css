@@ -215,3 +215,40 @@
   .admin-table td.serial-col { background: #fff; border-right: 1px solid #e2e9f1; }
   .admin-table tbody tr:nth-child(even) td.serial-col { background: #f8fbfe; }
 }
+
+
+
+/* State / UT and District tables: narrow name columns */
+.admin-table.level-state .col-stname2027,
+.admin-table.level-district .col-stname2027,
+.admin-table.level-district .col-dtname2027 {
+  width: 180px;
+  white-space: normal;
+}
+
+@media (max-width: 600px) {
+  .admin-table.level-state .col-stname2027,
+  .admin-table.level-district .col-stname2027,
+  .admin-table.level-district .col-dtname2027 {
+    width: 120px;
+  }
+}
+
+
+/* Excel icon buttons beside the search box */
+.excel-icon-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: #1d6f42;
+  color: #fff;
+  cursor: pointer;
+}
+.excel-icon-btn.full { background: #315b87; }
+.excel-icon-btn:hover:not(:disabled) { filter: brightness(0.9); }

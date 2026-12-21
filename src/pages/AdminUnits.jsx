@@ -19,6 +19,8 @@ const NEXT = { state: "district", district: "subdistrict", subdistrict: "village
 const PARAMS = ["stateCode", "districtCode", "subdistrictCode", "villageTownCode", "wardCode"];
 // levels that have a type (village: RV, FV, UV, CT ... / town: M, M.Corp ...)
 const TYPED = ["village", "town"];
+// levels that load 500 rows per page, all others load 50
+const LARGE_LEVELS = ["village", "ward", "hlb"];
 
 // column order for the village and town tables:
 // district, sub-district, then village / town columns, then all other columns
@@ -129,6 +131,14 @@ async function getJson(url, signal) {
   return body;
 }
 
+const ExcelIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
+    <path d="M14 3v5h5M9 12l6 6M15 12l-6 6" />
+  </svg>
+);
+
 export default function AdminUnits() {
   const [level, setLevel] = useState("state");
   const [path, setPath] = useState([]);
@@ -191,12 +201,15 @@ export default function AdminUnits() {
   // CT rows live in the town table, so Village + CT reads from the town endpoint
   const source = level === "village" && isCT(type) ? "town" : level;
 
+  // rows per page
+  const pageSize = LARGE_LEVELS.includes(level) ? 500 : 50;
+
   useEffect(() => {
     const controller = new AbortController();
     setResult(null);
     setError("");
     const timer = setTimeout(() => {
-      getJson(`${API_URL}/${source}?${tableQuery}&page=${page}`, controller.signal)
+      getJson(`${API_URL}/${source}?${tableQuery}&page=${page}&limit=${pageSize}`, controller.signal)
         .then(setResult)
         .catch((err) => err.name !== "AbortError" && setError(err.message));
     }, 250);
@@ -204,7 +217,7 @@ export default function AdminUnits() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [level, source, tableQuery, page]);
+  }, [level, source, tableQuery, page, pageSize]);
 
   const open = (nextLevel, nextPath = path) => {
     const newPath = nextPath.slice(0, (DEPTH[nextLevel] ?? 6) - 1);
@@ -212,6 +225,7 @@ export default function AdminUnits() {
     setHlb("");
     if (nextLevel === level && samePath) {
       setType(""); // clicking the same box again shows every type
+      setPage(1);
       return;
     }
 
@@ -299,7 +313,7 @@ export default function AdminUnits() {
     setSaving(false);
   };
 
-  const pages = result ? Math.max(1, Math.ceil(result.total / 50)) : 1;
+  const pages = result ? Math.max(1, Math.ceil(result.total / pageSize)) : 1;
   // the HLB table also drops columns that are blank in every row shown
   const isBlank = (value) => ["", "-"].includes(String(value ?? "").trim());
   const visibleColumns = result
@@ -308,6 +322,8 @@ export default function AdminUnits() {
     : [];
   // state code and name first, then the level's own column order
   const columns = arrangeColumns(level, visibleColumns);
+  // class used by the CSS to size a column, e.g. "col-stname2027"
+  const colClass = (column) => `col-${String(column).toLowerCase()}`;
 
   return (
     <div className="admin-page">
@@ -315,14 +331,6 @@ export default function AdminUnits() {
         <div>
           <h1>Census 2027</h1>
           <p>Administrative Units</p>
-        </div>
-        <div className="header-actions">
-          <button type="button" className="excel-btn" disabled={saving}
-            onClick={() => download([level], `census-2027-${level}.xlsx`)}>⬇ Current Excel</button>
-          <button type="button" className="excel-btn full-excel-btn" disabled={saving}
-            onClick={() => download(BOXES.map(([key]) => key), "census-2027-full-data.xlsx")}>
-            {saving ? "Preparing..." : "⬇ Full Data Excel"}
-          </button>
         </div>
       </div>
 
@@ -397,6 +405,16 @@ export default function AdminUnits() {
               <input type="text" value={search} placeholder="Search..."
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
             </div>
+            <button type="button" className="excel-icon-btn" disabled={saving}
+              title="Download current table" aria-label="Download current table"
+              onClick={() => download([level], `census-2027-${level}.xlsx`)}>
+              <ExcelIcon />
+            </button>
+            <button type="button" className="excel-icon-btn full" disabled={saving}
+              title="Download full data" aria-label="Download full data"
+              onClick={() => download(BOXES.map(([key]) => key), "census-2027-full-data.xlsx")}>
+              {saving ? "…" : <ExcelIcon />}
+            </button>
           </div>
         </div>
 
@@ -406,12 +424,12 @@ export default function AdminUnits() {
         {result && result.total > 0 && (
           <>
             <div className="table-scroll">
-              <table className="admin-table">
+              <table className={`admin-table level-${level}`}>
                 <thead>
                   <tr>
                     <th className="serial-col">Sr. No.</th>
                     {columns.map(([column, label]) => (
-                      <th key={column} className="sortable" onClick={() => sortBy(column)}>
+                      <th key={column} className={`sortable ${colClass(column)}`} onClick={() => sortBy(column)}>
                         {label} {sort.sort === column ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}
                       </th>
                     ))}
@@ -420,10 +438,14 @@ export default function AdminUnits() {
                 <tbody>
                   {result.data.map((row, i) => (
                     <tr key={row.row_id} onClick={() => selectRow(row)}>
-                      <td className="serial-col">{(page - 1) * 50 + i + 1}</td>
+                      <td className="serial-col">{(page - 1) * pageSize + i + 1}</td>
                       {columns.map(([column]) => {
                         const value = getValue(row, column);
-                        return <td key={column}>{value || value === 0 ? value : "-"}</td>;
+                        return (
+                          <td key={column} className={colClass(column)}>
+                            {value || value === 0 ? value : "-"}
+                          </td>
+                        );
                       })}
                     </tr>
                   ))}
