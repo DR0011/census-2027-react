@@ -450,27 +450,6 @@ export default function CircularsDocuments() {
     }
   };
 
-  // Saves the file without opening a new tab
-  const downloadPdf = async (url, filename) => {
-    setError("");
-    try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || `Request failed: ${response.status}`);
-      }
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(await response.blob());
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    } catch (err) {
-      setError(`Unable to download PDF: ${err.message}`);
-    }
-  };
-
   const renderCell = (record, field, kind) => {
     if (kind === "date") return displayDate(record.date);
     if (kind !== "pdf") return record[field] || "-";
@@ -488,13 +467,6 @@ export default function CircularsDocuments() {
             <a className="cd-link-btn" href={pdfUrl(record[link])} target="_blank" rel="noreferrer">
               View
             </a>
-            <button type="button" className="cd-link-btn"
-              onClick={() => downloadPdf(
-                `${source.endpoint}/${record.id}/download?field=${link}`,
-                `${String(record.document_no || record.id).replace(/[^\w-]+/g, "_")}-${short[link]}.pdf`
-              )}>
-              Download
-            </button>
           </div>
         ))}
       </div>
@@ -574,12 +546,13 @@ export default function CircularsDocuments() {
                 return (
                   <tr key={rowKey}>
                     {config.columns.map(([label, field, kind]) => (
-                      <td key={label} className={kind === "desc" ? "cd-description" : undefined}>
+                      <td key={label} data-label={label}
+                        className={kind === "desc" ? "cd-description" : undefined}>
                         {renderCell(record, field, kind)}
                       </td>
                     ))}
                     {isAdmin && (
-                      <td className="cd-actions">
+                      <td className="cd-actions" data-label="Actions">
                         <button type="button" className="cd-btn cd-btn-edit"
                           onClick={() => openModal(record.section, record)}>Edit</button>
                         <button type="button" className="cd-btn cd-btn-delete"

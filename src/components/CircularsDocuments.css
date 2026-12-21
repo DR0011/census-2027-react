@@ -233,12 +233,68 @@
   .cd-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* Mobile */
-@media (max-width: 576px) {
-  .cd-page { padding: 10px; }
+/* ===== Mobile: table rows become cards ===== */
+@media (max-width: 768px) {
+  .cd-page { padding: 10px 10px 80px; } /* bottom space for the Netlify badge */
   .cd-page-header h1 { font-size: 19px; }
   .cd-tabbar > .cd-btn, .cd-searchbar input { width: 100%; }
-  .cd-description { min-width: 200px; max-width: 280px; }
+  .cd-panel { padding: 8px; }
+  .cd-table-wrapper { max-height: none; overflow: visible; border: 0; }
+
+  .cd-table,
+  .cd-table tbody,
+  .cd-table tr,
+  .cd-table td { display: block; width: 100%; }
+  .cd-table { min-width: 0; }
+
+  /* hide headings, keep only the date sort button */
+  .cd-table thead, .cd-table thead tr { display: block; }
+  .cd-table thead th { display: none; }
+  .cd-table thead th:has(.cd-sort-btn) {
+    display: inline-block;
+    position: static;
+    margin-bottom: 8px;
+    border-radius: 6px;
+  }
+
+  /* card */
+  .cd-table tbody tr {
+    margin-bottom: 12px;
+    overflow: hidden;
+    border: 1px solid #cfdced;
+    border-top: 4px solid #17365d;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(15, 41, 71, 0.08);
+  }
+
+  /* label on the left, value on the right */
+  .cd-table td {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 8px;
+    border-right: 0;
+    overflow-wrap: anywhere;
+  }
+  .cd-table td::before {
+    content: attr(data-label);
+    color: #66758a;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: normal;
+  }
+  .cd-table td:last-child { border-bottom: 0; }
+  .cd-table td.cd-description { min-width: 0; max-width: none; }
+
+  .cd-table td.cd-actions { display: flex; align-items: center; white-space: normal; }
+  .cd-table td.cd-actions::before { width: 110px; flex-shrink: 0; }
+
+  .cd-table td.cd-empty { display: block; }
+  .cd-table td.cd-empty::before { content: none; }
+}
+
+/* Small phones */
+@media (max-width: 576px) {
   .cd-modal-overlay { padding: 0; align-items: flex-end; }
   .cd-modal { max-height: 94dvh; border-radius: 14px 14px 0 0; }
   .cd-form-grid { grid-template-columns: minmax(0, 1fr); }

@@ -185,21 +185,13 @@
 .admin-table tbody tr:hover { background: #e8f1fb; }
 .admin-table .serial-col { width: 1%; white-space: nowrap; text-align: center; }
 
-/* State / UT table: numbers centred, name column narrow */
-.admin-table.level-state th,
-.admin-table.level-state td { text-align: center; }
-.admin-table.level-state .col-stsh2027 { width: 1%; }
-.admin-table.level-state .col-stname2027 {
-  width: 220px;
-  max-width: 220px;
-  text-align: left;
-  white-space: normal;
-}
-
-/* District table: narrow name columns */
+/* Name columns: State / UT table (3rd column) and District table */
+.admin-table.level-state th:nth-child(3),
+.admin-table.level-state td:nth-child(3),
 .admin-table.level-district .col-stname2027,
 .admin-table.level-district .col-dtname2027 {
   width: 180px;
+  max-width: 180px;
   white-space: normal;
 }
 
@@ -220,11 +212,13 @@
   .table-header, .table-footer { padding: 8px; }
   .admin-table th, .admin-table td { padding: 7px 6px; font-size: 14px; }
 
-  .admin-table.level-state .col-stname2027,
+  .admin-table.level-state th:nth-child(3),
+  .admin-table.level-state td:nth-child(3),
   .admin-table.level-district .col-stname2027,
   .admin-table.level-district .col-dtname2027 {
     width: 130px;
     min-width: 130px;
+    max-width: 130px;
   }
 
   /* keep Sr. No. visible while scrolling sideways */
@@ -232,4 +226,11 @@
   .admin-table th.serial-col { z-index: 3; }
   .admin-table td.serial-col { background: #fff; border-right: 1px solid #e2e9f1; }
   .admin-table tbody tr:nth-child(even) td.serial-col { background: #f8fbfe; }
+}
+
+
+
+/* space so the Netlify badge does not cover the pagination */
+.admin-page {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
 }
