@@ -504,7 +504,7 @@ export default function CircularsDocuments() {
   return (
     <div className="cd-page">
       <div className="cd-page-header">
-        <h1>Census 2027 - Circulars &amp; Documents</h1>
+        <h1>Census 2027 - Documents</h1>
         <p>Manage ORGI circulars, DCO Gujarati documents and notifications.</p>
       </div>
 
