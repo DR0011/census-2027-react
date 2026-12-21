@@ -135,5 +135,6 @@
 @media (max-width: 500px) {
   .login-card {
     padding: 25px 20px;
+    margin: 30px auto;
   }
 }
