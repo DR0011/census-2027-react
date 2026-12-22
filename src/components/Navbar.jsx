@@ -167,7 +167,7 @@ function Navbar() {
         {/* CIRCULARS & DOCUMENTS: ADMIN + NODAL OFFICER */}
         {(isAdmin || user.role === "nodal_officer") && (
           <NavLink to="/circulars-documents" className={navLinkClass}>
-            Circulars &amp; Documents
+           Documents
           </NavLink>
         )}
 
