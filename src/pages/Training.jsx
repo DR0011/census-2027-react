@@ -1,18 +1,45 @@
-import './Placeholder.css'
+import React from "react";
+import "./Training.css";
 
-export default function Training() {
+const trainingDocuments = [
+  {
+    id: 1,
+    title: "Census 2027 Training Material",
+    link: "https://drive.google.com/drive/folders/YOUR_FOLDER_ID",
+  },
+  {
+    id: 2,
+    title: "Census 2027 Training Guidelines",
+    link: "https://drive.google.com/drive/folders/YOUR_FOLDER_ID",
+  },
+];
+
+function Training() {
   return (
-    <div className="placeholder-page">
-      <div className="inner">
-        <h1>Training</h1>
-        <p className="subtitle">Training material and schedules</p>
+    <div className="training-page">
+      <h2>Training Documents</h2>
 
-        <div className="placeholder-note">
-          This page is ready for your training content (schedules, videos, PDFs, FAQs). Add an{' '}
-          <code>API_URL</code> constant and fetch/render the data the same way the other pages do, or list
-          static training resources directly in this component.
-        </div>
+      <div className="training-list">
+        {trainingDocuments.map((item) => (
+          <div className="training-card" key={item.id}>
+            <h4>
+              <i className="fa-solid fa-file-word"></i>
+              {item.title}
+            </h4>
+
+            <a
+              href={item.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="training-button"
+            >
+              View Training
+            </a>
+          </div>
+        ))}
       </div>
     </div>
-  )
+  );
 }
+
+export default Training;

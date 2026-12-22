@@ -1,0 +1,53 @@
+.training-page {
+  padding: 25px;
+  background: #eef4fb;
+  min-height: 100vh;
+}
+
+.training-page h2 {
+  color: #17365d;
+  margin-bottom: 25px;
+}
+
+.training-card {
+  background: #fff;
+  padding: 20px;
+  margin-bottom: 15px;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.training-card h4 {
+  color: #17365d;
+  margin: 0;
+}
+
+.training-button {
+  background: #17365d;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 6px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.training-button:hover {
+  background: #24558c;
+}
+
+@media (max-width: 500px) {
+  .training-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .training-button {
+    width: 100%;
+    text-align: center;
+    box-sizing: border-box;
+  }
+}
