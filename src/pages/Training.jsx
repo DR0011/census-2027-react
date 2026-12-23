@@ -15,28 +15,57 @@ const trainingDocuments = [
 ];
 
 function Training() {
+
+  const copyLink = async (link) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      alert("Google Drive link copied successfully!");
+    } catch (error) {
+      alert("Unable to copy link. Please copy it manually.");
+    }
+  };
+
   return (
     <div className="training-page">
+
       <h2>Training Documents</h2>
 
       <div className="training-list">
+
         {trainingDocuments.map((item) => (
           <div className="training-card" key={item.id}>
+
             <h4>
               <i className="fa-solid fa-file-word"></i>
-              {item.title}
+              {" "}{item.title}
             </h4>
 
-            <a
-              href={item.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="training-button"
-            >
-              View Training
-            </a>
+            <div className="training-actions">
+
+              {/* View Button */}
+              <a
+                href={item.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="training-button"
+              >
+                <i className="fa-solid fa-eye"></i> View Training
+              </a>
+
+              {/* Copy Link Button */}
+              <button
+                type="button"
+                onClick={() => copyLink(item.link)}
+                className="copy-button"
+              >
+                <i className="fa-solid fa-copy"></i> Copy Link
+              </button>
+
+            </div>
+
           </div>
         ))}
+
       </div>
     </div>
   );
