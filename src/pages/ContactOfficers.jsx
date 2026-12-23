@@ -370,15 +370,22 @@ function ContactOfficers() {
                   {renderActions(officer)}
                 </div>
 
-                <div className="officer-office">
-                  <FaBuilding />
-                  <span>{officer["Census Designation"] || "Census designation not specified"}</span>
-                </div>
+                {/* Census designation and district, side by side */}
+                {(officer["Census Designation"] || officer["District"]) && (
+                  <div className="officer-office-row">
+                    {officer["Census Designation"] && (
+                      <div className="officer-office" title="Census Designation">
+                        <FaBuilding />
+                        <span>{officer["Census Designation"]}</span>
+                      </div>
+                    )}
 
-                {officer["District"] && (
-                  <div className="officer-office">
-                    <FaMapMarkerAlt />
-                    <span>{officer["District"]}</span>
+                    {officer["District"] && (
+                      <div className="officer-office" title="District">
+                        <FaMapMarkerAlt />
+                        <span>{officer["District"]}</span>
+                      </div>
+                    )}
                   </div>
                 )}
 

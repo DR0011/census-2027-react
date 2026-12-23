@@ -14,6 +14,8 @@ import Documents from "./pages/Documents.jsx";
 import Notification from "./pages/Notification.jsx";
 import Letters from "./pages/Letters.jsx";
 import Training from "./pages/Training.jsx";
+import Publicity from "./pages/Publicity.jsx";
+import Reporting from "./pages/Reporting.jsx";
 import Download from "./pages/Download.jsx";
 import ContactOfficers from "./pages/ContactOfficers.jsx";
 import Login from "./pages/Login.jsx";
@@ -38,6 +40,8 @@ const OFFICER_PERMISSIONS = [
   "administrative_units",
   "correspondence",
   "training",
+  "publicity",
+  "reporting",
   "download",
   "contacts",
   "change_password",
@@ -50,6 +54,8 @@ const ROLE_PERMISSIONS = {
     "correspondence",
     "circulars_documents",
     "training",
+    "publicity",
+    "reporting",
     "download",
     "contacts",
     "user_management",
@@ -432,6 +438,26 @@ function AuthenticatedApp() {
             element={
               <ProtectedRoute permission="training">
                 <Training />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* PUBLICITY: ADMIN + OFFICERS */}
+          <Route
+            path="/publicity"
+            element={
+              <ProtectedRoute permission="publicity">
+                <Publicity />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* REPORTING: ADMIN + OFFICERS */}
+          <Route
+            path="/reporting"
+            element={
+              <ProtectedRoute permission="reporting">
+                <Reporting />
               </ProtectedRoute>
             }
           />

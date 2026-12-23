@@ -167,7 +167,7 @@ function Navbar() {
         {/* CIRCULARS & DOCUMENTS: ADMIN + NODAL OFFICER */}
         {(isAdmin || user.role === "nodal_officer") && (
           <NavLink to="/circulars-documents" className={navLinkClass}>
-           Documents
+            Documents
           </NavLink>
         )}
 
@@ -225,6 +225,20 @@ function Navbar() {
             className={navLinkClass}
           >
             Training
+          </NavLink>
+        )}
+
+        {/* PUBLICITY: ADMIN + OFFICERS */}
+        {(isAdmin || isOfficer) && (
+          <NavLink to="/publicity" className={navLinkClass}>
+            Publicity
+          </NavLink>
+        )}
+
+        {/* REPORTING: ADMIN + OFFICERS */}
+        {(isAdmin || isOfficer) && (
+          <NavLink to="/reporting" className={navLinkClass}>
+            Reporting
           </NavLink>
         )}
 
