@@ -30,10 +30,9 @@
 
 .training-card {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
   padding: 16px 20px;
 }
 
@@ -43,7 +42,6 @@
 
 .training-title {
   display: flex;
-  flex: 1 1 260px;
   align-items: center;
   gap: 12px;
   margin: 0;
@@ -103,9 +101,5 @@
   .training-actions {
     flex-direction: column;
     width: 100%;
-  }
-
-  .training-title {
-    flex-basis: 100%;
   }
 }
