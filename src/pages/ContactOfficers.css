@@ -390,3 +390,32 @@
   min-width: 0;
   margin: 0;
 }
+
+
+
+
+/* Consistent spacing inside every officer card */
+.contact-page .officer-grid {
+  align-items: start;   /* each card is only as tall as its content */
+}
+
+.contact-page .officer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;            /* same space between header, office and contacts */
+  margin: 0;
+  padding: 14px;
+}
+
+.contact-page .officer-office-row,
+.contact-page .officer-office {
+  margin: 0;
+}
+
+.contact-page .officer-details {
+  gap: 8px;
+}
+
+.contact-page .no-contact-details {
+  margin: 0;
+}
