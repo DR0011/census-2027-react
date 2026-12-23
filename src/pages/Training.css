@@ -1,48 +1,111 @@
+.training-page {
+  --navy: #17365d;
+  --navy-hover: #24558c;
+  --tint: #eef4fb;
+  --tint-hover: #dce8f5;
+  --border: #d5dfeb;
+  --focus: #e8870e;
+
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.training-heading {
+  margin: 0 0 20px;
+  padding-bottom: 10px;
+  color: var(--navy);
+  font-size: 1.5rem;
+  border-bottom: 3px solid var(--navy);
+}
+
+.training-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.training-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+.training-card + .training-card {
+  border-top: 1px solid var(--border);
+}
+
+.training-title {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
 .training-actions {
   display: flex;
-  align-items: center;
   gap: 10px;
 }
 
-.training-button {
-  background: #17365d;
-  color: white;
-  padding: 10px 18px;
+/* Scoped to beat global link and button styles (e.g. Bootstrap) */
+.training-page .training-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--navy);
   border-radius: 6px;
+  font: inherit;
+  font-size: 0.95rem;
   text-decoration: none;
   white-space: nowrap;
-  border: none;
-}
-
-.training-button:hover {
-  background: #24558c;
-  color: white;
-}
-
-.copy-button {
-  background: #eef4fb;
-  color: #17365d;
-  border: 1px solid #17365d;
-  padding: 10px 18px;
-  border-radius: 6px;
   cursor: pointer;
-  white-space: nowrap;
 }
 
-.copy-button:hover {
-  background: #dce8f5;
+.training-page .training-btn--primary {
+  background: var(--navy);
+  color: #fff;
+}
+
+.training-page .training-btn--primary:hover {
+  background: var(--navy-hover);
+}
+
+.training-page .training-btn--secondary {
+  min-width: 140px; /* stops the width jumping when the label changes */
+  background: var(--tint);
+  color: var(--navy);
+}
+
+.training-page .training-btn--secondary:hover {
+  background: var(--tint-hover);
+}
+
+.training-page .training-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 @media (max-width: 500px) {
   .training-actions {
-    width: 100%;
     flex-direction: column;
+    width: 100%;
   }
 
-  .training-button,
-  .copy-button {
-    width: 100%;
-    text-align: center;
-    box-sizing: border-box;
+  .training-title {
+    flex-basis: 100%;
   }
 }

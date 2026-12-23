@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import "./Training.css";
 
-const trainingDocuments = [
+// Replace each YOUR_FOLDER_ID with the real Google Drive folder ID.
+const TRAINING_DOCUMENTS = [
   {
     id: 1,
     title: "Census 2027 Training Material",
@@ -14,60 +15,73 @@ const trainingDocuments = [
   },
 ];
 
-function Training() {
+const FEEDBACK_DURATION_MS = 2500;
 
-  const copyLink = async (link) => {
+function Training() {
+  const [copyStatus, setCopyStatus] = useState({ id: null, success: false });
+  const timerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  const handleCopy = async ({ id, link }) => {
+    let success = true;
     try {
       await navigator.clipboard.writeText(link);
-      alert("Google Drive link copied successfully!");
-    } catch (error) {
-      alert("Unable to copy link. Please copy it manually.");
+    } catch {
+      success = false;
     }
+
+    clearTimeout(timerRef.current);
+    setCopyStatus({ id, success });
+    timerRef.current = setTimeout(
+      () => setCopyStatus({ id: null, success: false }),
+      FEEDBACK_DURATION_MS
+    );
+  };
+
+  const getCopyLabel = (id) => {
+    if (copyStatus.id !== id) return "Copy link";
+    return copyStatus.success ? "Link copied" : "Copy failed";
   };
 
   return (
-    <div className="training-page">
+    <section className="training-page" aria-labelledby="training-heading">
+      <h2 id="training-heading" className="training-heading">
+        Training Documents
+      </h2>
 
-      <h2>Training Documents</h2>
-
-      <div className="training-list">
-
-        {trainingDocuments.map((item) => (
-          <div className="training-card" key={item.id}>
-
-            <h4>
-              <i className="fa-solid fa-file-word"></i>
-              {" "}{item.title}
-            </h4>
+      <ul className="training-list">
+        {TRAINING_DOCUMENTS.map((item) => (
+          <li className="training-card" key={item.id}>
+            <h3 className="training-title">
+              <i className="fa-solid fa-folder-open" aria-hidden="true"></i>
+              <span>{item.title}</span>
+            </h3>
 
             <div className="training-actions">
-
-              {/* View Button */}
               <a
                 href={item.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="training-button"
+                className="training-btn training-btn--primary"
               >
-                <i className="fa-solid fa-eye"></i> View Training
+                <i className="fa-solid fa-eye" aria-hidden="true"></i>
+                View training
               </a>
 
-              {/* Copy Link Button */}
               <button
                 type="button"
-                onClick={() => copyLink(item.link)}
-                className="copy-button"
+                className="training-btn training-btn--secondary"
+                onClick={() => handleCopy(item)}
               >
-                <i className="fa-solid fa-copy"></i> Copy Link
+                <i className="fa-solid fa-copy" aria-hidden="true"></i>
+                <span aria-live="polite">{getCopyLabel(item.id)}</span>
               </button>
-
             </div>
-
-          </div>
+          </li>
         ))}
-
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }
 
