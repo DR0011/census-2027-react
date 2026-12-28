@@ -339,7 +339,8 @@
   --tint: #eff6ff;
   --chip: #dbeafe;
   border: 1px solid var(--chip);
-  border-top: 5px solid var(--accent);
+  border-right: 5px solid var(--accent);
+  border-bottom: 5px solid var(--accent);
   background: linear-gradient(180deg, var(--tint) 0%, #fff 55%);
   transition: transform 0.2s, box-shadow 0.2s;
 }
