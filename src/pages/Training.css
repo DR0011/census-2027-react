@@ -162,3 +162,48 @@
     break-inside: avoid;
   }
 }
+
+/* Multi colour: rows rotate through five colours */
+.training-card:nth-child(5n + 1) {
+  --navy: #1d4ed8;
+  --navy-hover: #1e40af;
+  --tint: #eff6ff;
+  --tint-hover: #dbeafe;
+}
+
+.training-card:nth-child(5n + 2) {
+  --navy: #0f766e;
+  --navy-hover: #115e59;
+  --tint: #f0fdfa;
+  --tint-hover: #ccfbf1;
+}
+
+.training-card:nth-child(5n + 3) {
+  --navy: #7e22ce;
+  --navy-hover: #6b21a8;
+  --tint: #faf5ff;
+  --tint-hover: #f3e8ff;
+}
+
+.training-card:nth-child(5n + 4) {
+  --navy: #c2410c;
+  --navy-hover: #9a3412;
+  --tint: #fff7ed;
+  --tint-hover: #ffedd5;
+}
+
+.training-card:nth-child(5n + 5) {
+  --navy: #be185d;
+  --navy-hover: #9d174d;
+  --tint: #fdf2f8;
+  --tint-hover: #fce7f3;
+}
+
+.training-card {
+  border-left: 4px solid var(--navy);
+}
+
+/* Multi colour line under the main heading */
+.training-heading {
+  border-image: linear-gradient(90deg, #1d4ed8, #0f766e, #7e22ce, #c2410c, #be185d) 1;
+}
