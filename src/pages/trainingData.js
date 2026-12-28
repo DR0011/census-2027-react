@@ -17,9 +17,9 @@ export const TRAINING_SECTIONS = [
     heading: "Field Trainer Training",
     items: [
       { title: "Field Training PPTs", link: D + "1gneSEgwFS0cDlTO9US1lkqP-iRzNkbn1" },
-      { title: "Test Day 1", link: F + "xjvdNhZtZ23GhuVL6" },
-      { title: "Test Day 2", link: F + "jrah7xBQnRAb1mQN8" },
-      { title: "Test Day 3", link: F + "ikErTvrBD7dDi4F77" },
+      { title: " Day 1 Test", link: F + "xjvdNhZtZ23GhuVL6" },
+      { title: " Day 2 Test", link: F + "jrah7xBQnRAb1mQN8" },
+      { title: " Day 3 Test", link: F + "ikErTvrBD7dDi4F77" },
       { title: "FT Training Feedback", link: F + "3jcnPSH2KnwFeoox7" },
     ],
   },
