@@ -145,3 +145,20 @@
     min-width: 82px;
   }
 }
+
+/* Desktop: sections sit side by side in two columns */
+@media (min-width: 900px) {
+  .training-page {
+    max-width: 1200px;
+    columns: 2;
+    column-gap: 16px;
+  }
+
+  .training-heading {
+    column-span: all;
+  }
+
+  .training-section {
+    break-inside: avoid;
+  }
+}

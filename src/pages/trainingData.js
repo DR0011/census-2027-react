@@ -48,3 +48,21 @@ export const TRAINING_SECTIONS = [
     ],
   },
 ];
+
+export const PUBLICITY_SECTIONS = [
+  {
+    items: [
+      { title: "Publicity DCO Guj (Sneha Panera)", link: "https://drive.google.com/drive/folders/1JBovASYQ2r4CD1R4bnPGQfF7FUz9-bds" },
+    ],
+  },
+];
+
+export const REPORTING_SECTIONS = [
+  {
+    items: [
+      { title: "HLB Review Status", link: "https://docs.google.com/spreadsheets/d/1gBUdi5lJ27yQQiVv2B-t4_qWaQLv9CfckWOX1J7BREQ/edit?usp=sharing" },
+      { title: "E&S Training Schedule", link: "https://docs.google.com/spreadsheets/d/1uuoFmOGF8LhPh3MLrnarjPlz7gckIEk2HVg1xTnAGkQ/edit?usp=sharing" },
+      { title: "DCHB Writeup", link: "https://drive.google.com/drive/folders/1ji7ERdWTo0Vg15GJ8SUi_NwD8a_m9DG7" },
+    ],
+  },
+];
