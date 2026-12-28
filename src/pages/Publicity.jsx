@@ -3,5 +3,5 @@ import Training from "./Training";
 import { PUBLICITY_SECTIONS } from "./trainingData";
 
 export default function Publicity() {
-  return <Training title="Publicity" sections={PUBLICITY_SECTIONS} />;
+  return <Training title="Publicity Documents" sections={PUBLICITY_SECTIONS} />;
 }
