@@ -1,7 +1,7 @@
 import React from "react";
-import Training from "./Training";
+import DocumentList from "./DocumentList.jsx";
 import { PUBLICITY_SECTIONS } from "./trainingData";
 
 export default function Publicity() {
-  return <Training title="Publicity Documents" sections={PUBLICITY_SECTIONS} />;
+  return <DocumentList title="Publicity Documents" sections={PUBLICITY_SECTIONS} />;
 }

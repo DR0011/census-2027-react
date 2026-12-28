@@ -1,7 +1,7 @@
 import React from "react";
-import Training from "./Training";
+import DocumentList from "./DocumentList.jsx";
 import { REPORTING_SECTIONS } from "./trainingData";
 
 export default function Reporting() {
-  return <Training title="Reporting Documents" sections={REPORTING_SECTIONS} />;
+  return <DocumentList title="Reporting Documents" sections={REPORTING_SECTIONS} />;
 }

@@ -52,7 +52,7 @@ export const TRAINING_SECTIONS = [
 export const PUBLICITY_SECTIONS = [
   {
     items: [
-      { title: "Publicity DCO Guj (Sneha Panera)", link: "https://drive.google.com/drive/folders/1JBovASYQ2r4CD1R4bnPGQfF7FUz9-bds" },
+      { title: "Publicity DCO Guj", link: "https://drive.google.com/drive/folders/1JBovASYQ2r4CD1R4bnPGQfF7FUz9-bds" },
     ],
   },
 ];
