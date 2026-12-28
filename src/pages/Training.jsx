@@ -3,5 +3,5 @@ import DocumentList from "./DocumentList.jsx";
 import { TRAINING_SECTIONS } from "./trainingData";
 
 export default function Training() {
-  return <DocumentList title="Training" sections={TRAINING_SECTIONS} />;
+  return <DocumentList title="Training" phase="Phase-II (PE)" sections={TRAINING_SECTIONS} />;
 }

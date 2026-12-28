@@ -3,7 +3,7 @@ import "./Training.css";
 
 const FEEDBACK_DURATION_MS = 2500;
 
-function DocumentList({ title, sections }) {
+function DocumentList({ title, phase, sections }) {
   const [copyStatus, setCopyStatus] = useState({ link: null, success: false });
   const timerRef = useRef(null);
 
@@ -33,6 +33,7 @@ function DocumentList({ title, sections }) {
   return (
     <section className="training-page" aria-label={title}>
       <h2 className="training-heading">{title}</h2>
+      {phase && <p className="training-phase">{phase}</p>}
 
       {sections.map((section) => (
         <div className="training-section" key={section.heading || title}>

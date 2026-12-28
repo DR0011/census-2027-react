@@ -207,3 +207,28 @@
 .training-heading {
   border-image: linear-gradient(90deg, #1d4ed8, #0f766e, #7e22ce, #c2410c, #be185d) 1;
 }
+
+/* Phase title: all training sections start under it */
+.training-phase {
+  column-span: all;
+  margin: 0 0 10px;
+  color: #17365d;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* Separate cards, each with a coloured top border */
+.training-page .training-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+}
+
+.training-page .training-card {
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--navy);
+  border-radius: 8px;
+  background: #fff;
+}

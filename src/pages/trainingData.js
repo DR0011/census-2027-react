@@ -5,7 +5,7 @@ const S = "https://docs.google.com/spreadsheets/d/";
 
 export const TRAINING_SECTIONS = [
   {
-    heading: "Phase-II (PE): Enumerator & Supervisor Training",
+    heading: "Enumerator & Supervisor Training",
     items: [
       { title: "Enumerators and Supervisors Training PPTs", link: D + "1yBj0eehY70k3UAFZpuk2T2PZd8pQAcx0" },
       { title: "Day 2 Test", link: F + "YNnFsbJFRZ5X6JoK8" },
@@ -52,7 +52,7 @@ export const TRAINING_SECTIONS = [
 export const PUBLICITY_SECTIONS = [
   {
     items: [
-      { title: "Publicity DCO Guj", link: "https://drive.google.com/drive/folders/1JBovASYQ2r4CD1R4bnPGQfF7FUz9-bds" },
+      { title: "Publicity DCO Guj (Sneha Panera)", link: "https://drive.google.com/drive/folders/1JBovASYQ2r4CD1R4bnPGQfF7FUz9-bds" },
     ],
   },
 ];
