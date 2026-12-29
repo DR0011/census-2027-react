@@ -128,9 +128,9 @@ const getValue = (row, key) => {
 const SEARCH_COLUMNS = {
   state: ["stsh2027", "stname2027"],
   district: ["revdtsh2027", "dtname2027"],
-  subdistrict: ["revsdsh2027","dtname2027", "sdname2027"],
-  village: ["revvtsh2027","dtname2027","sdname2027", "vtname2027"],
-  town: ["revvtsh2027", "dtname2027", "sdname2027", "vtname2027"],
+  subdistrict: ["revsdsh2027", "sdname2027"],
+  village: ["revvtsh2027", "vtname2027"],
+  town: ["revvtsh2027", "vtname2027"],
   ward: ["ward2027", "vpname2027"],
   hlb: ["hlb2027", "hlb2027"],
 };
@@ -140,9 +140,8 @@ const normalize = (text) =>
   String(text ?? "").toLowerCase().replace(/&/g, " and ")
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
 
-// lower number = better match, -1 = no match
-function matchRank(row, level, term) {
-  const [codeColumn, nameColumn] = SEARCH_COLUMNS[level];
+// how well one [code, name] pair matches: lower number = better, -1 = no match
+function pairRank(row, [codeColumn, nameColumn], term) {
   const name = normalize(getValue(row, nameColumn));
   const code = normalize(getValue(row, codeColumn));
   const joined = name.replace(/ /g, "");
@@ -154,6 +153,17 @@ function matchRank(row, level, term) {
   if (joined.includes(wanted)) return 3; // anywhere in the name
   if (code.startsWith(term)) return 4; // code starts with it
   return -1;
+}
+
+// search the current level first, then the state, district, sub-district etc. of the row
+function matchRank(row, level, term) {
+  const own = pairRank(row, SEARCH_COLUMNS[level], term);
+  if (own !== -1) return own;
+  const others = Object.values(SEARCH_COLUMNS)
+    .map((pair) => pairRank(row, pair, term))
+    // for other levels, a code must match exactly (rank 4 is a partial code)
+    .filter((rank) => rank !== -1 && rank < 4);
+  return others.length ? 10 + Math.min(...others) : -1;
 }
 
 async function getJson(url, signal) {
@@ -184,6 +194,8 @@ export default function AdminUnits() {
   const [counts, setCounts] = useState([]);
   const [serverResult, setServerResult] = useState(null);
   const [allRows, setAllRows] = useState(null); // used only while searching
+  const [places, setPlaces] = useState(null); // all districts and sub-districts of India
+  const [villageHits, setVillageHits] = useState(null); // { term, village, town }
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -275,6 +287,51 @@ export default function AdminUnits() {
     return found.map((item) => item.row);
   }, [searching, allRows, allKey, level, term, sort.sort]);
 
+  // load every district and sub-district once, on the first search
+  useEffect(() => {
+    if (!searching || places) return;
+    const controller = new AbortController();
+    Promise.all(
+      ["district", "subdistrict"].map((l) => getJson(`${API_URL}/${l}?all=1`, controller.signal))
+    )
+      .then(([district, subdistrict]) => setPlaces({ district: district.data, subdistrict: subdistrict.data }))
+      .catch((err) => err.name !== "AbortError" && setError(err.message));
+    return () => controller.abort();
+  }, [searching, places]);
+
+  // villages and towns are too many to load at once, so the API searches them
+  useEffect(() => {
+    if (!searching) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      const query = new URLSearchParams({ search: search.trim(), page: 1, limit: 100 });
+      Promise.all(
+        ["village", "town"].map((l) =>
+          getJson(`${API_URL}/${l}?${query}`, controller.signal).then((body) => body.data || []))
+      )
+        .then(([village, town]) => setVillageHits({ term, village, town }))
+        .catch((err) => err.name !== "AbortError" && setError(err.message));
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searching, search, term]);
+
+  const villagesReady = villageHits?.term === term;
+
+  // best 10 districts for the typed text
+  const suggestions = useMemo(() => {
+    if (!searching) return [];
+    const rows = { ...places, ...(villageHits?.term === term ? villageHits : {}) };
+    return [["district", 10], ["subdistrict", 15], ["village", 20], ["town", 10]].flatMap(([kind, limit]) =>
+      (rows[kind] || [])
+        .map((row) => ({ kind, row, rank: pairRank(row, SEARCH_COLUMNS[kind], term) }))
+        .filter((item) => item.rank !== -1)
+        .sort((a, b) => a.rank - b.rank)
+        .slice(0, limit));
+  }, [searching, places, villageHits, term]);
+
   const result = !searching
     ? serverResult
     : matches && {
@@ -301,6 +358,24 @@ export default function AdminUnits() {
     setSort({ sort: "", dir: "asc" });
     setPage(1);
     setType("");
+  };
+
+  // open a district, sub-district, village or town picked from the search list
+  const openPlace = ({ kind, row }) => {
+    const from = ["state", "district", "subdistrict", kind];
+    const next = STEPS.slice(0, DEPTH[kind]).map(([code, name], i) => ({
+      code: getValue(row, code),
+      name: getValue(row, name) ?? getValue(row, code),
+      from: from[i],
+      to: NEXT[from[i]],
+    }));
+    if (next.some((item) => item.code === undefined || item.code === null)) {
+      setError(`Codes not found. Columns received: ${Object.keys(row).join(", ")}`);
+      return;
+    }
+    setError("");
+    setSearch("");
+    open(NEXT[kind], next);
   };
 
   const selectRow = (row) => {
@@ -464,10 +539,43 @@ export default function AdminUnits() {
           </div>
           <div className="table-tools">
             {/* <button type="button" className="back-btn" disabled={!history.length && !hlb} onClick={back}>← Back</button> */}
-            <div className="search-box">
-              <span>⌕</span>
-              <input type="text" value={search} placeholder="Search name or code..."
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+            <div style={{ position: "relative" }}>
+              <div className="search-box">
+                <span>⌕</span>
+                <input type="text" value={search} placeholder="Search district, sub-district, village, town..."
+                  onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                  onKeyDown={(e) => e.key === "Escape" && setSearch("")} />
+              </div>
+              {searching && (
+                <div style={{
+                  position: "absolute", top: "100%", right: 0, zIndex: 20, width: 320, maxWidth: "90vw",
+                  maxHeight: 360, overflowY: "auto", background: "#fff", color: "#111",
+                  border: "1px solid #ccc", borderRadius: 8, textAlign: "left",
+                }}>
+                  {(!places || !villagesReady) && <div style={{ padding: 10 }}>Searching...</div>}
+                  {places && villagesReady && !suggestions.length && <div style={{ padding: 10 }}>No records found.</div>}
+                  {suggestions.map((item, i) => {
+                    const [code, name] = SEARCH_COLUMNS[item.kind];
+                    const parents = [
+                      (item.kind === "village" || item.kind === "town") && getValue(item.row, "sdname2027"),
+                      item.kind !== "district" && getValue(item.row, "dtname2027"),
+                      getValue(item.row, "stname2027"),
+                    ].filter(Boolean).join(", ");
+                    return (
+                      <button key={`${item.kind}-${getValue(item.row, code)}-${i}`} type="button"
+                        onClick={() => openPlace(item)}
+                        style={{
+                          display: "block", width: "100%", padding: "8px 10px", border: 0,
+                          borderBottom: "1px solid #eee", background: "transparent", color: "inherit",
+                          textAlign: "left", cursor: "pointer",
+                        }}>
+                        <strong>{getValue(item.row, name)}</strong>
+                        <small style={{ display: "block" }}>{LABELS[item.kind]} · {parents}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             {/* <button type="button" className="excel-icon-btn" disabled={saving}
               title="Download current table" aria-label="Download current table"
