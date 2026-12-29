@@ -128,9 +128,9 @@ const getValue = (row, key) => {
 const SEARCH_COLUMNS = {
   state: ["stsh2027", "stname2027"],
   district: ["revdtsh2027", "dtname2027"],
-  subdistrict: ["revsdsh2027", "sdname2027"],
-  village: ["revvtsh2027", "vtname2027"],
-  town: ["revvtsh2027", "vtname2027"],
+  subdistrict: ["revsdsh2027","dtname2027", "sdname2027"],
+  village: ["revvtsh2027","dtname2027","sdname2027", "vtname2027"],
+  town: ["revvtsh2027", "dtname2027", "sdname2027", "vtname2027"],
   ward: ["ward2027", "vpname2027"],
   hlb: ["hlb2027", "hlb2027"],
 };
