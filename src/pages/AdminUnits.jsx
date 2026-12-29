@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import "./AdminUnits.css";
 
@@ -124,6 +124,38 @@ const getValue = (row, key) => {
   return found === undefined ? undefined : row[found];
 };
 
+// [code column, name column] searched at each level
+const SEARCH_COLUMNS = {
+  state: ["stsh2027", "stname2027"],
+  district: ["revdtsh2027", "dtname2027"],
+  subdistrict: ["revsdsh2027", "sdname2027"],
+  village: ["revvtsh2027", "vtname2027"],
+  town: ["revvtsh2027", "vtname2027"],
+  ward: ["ward2027", "vpname2027"],
+  hlb: ["hlb2027", "hlb2027"],
+};
+
+// ignore capitals, extra spaces, dots, brackets, "-" and "&"
+const normalize = (text) =>
+  String(text ?? "").toLowerCase().replace(/&/g, " and ")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+
+// lower number = better match, -1 = no match
+function matchRank(row, level, term) {
+  const [codeColumn, nameColumn] = SEARCH_COLUMNS[level];
+  const name = normalize(getValue(row, nameColumn));
+  const code = normalize(getValue(row, codeColumn));
+  const joined = name.replace(/ /g, "");
+  const wanted = term.replace(/ /g, "");
+
+  if (name === term || joined === wanted || code === term) return 0; // exact
+  if (joined.startsWith(wanted)) return 1; // name starts with it
+  if (` ${name}`.includes(` ${term}`)) return 2; // a word starts with it
+  if (joined.includes(wanted)) return 3; // anywhere in the name
+  if (code.startsWith(term)) return 4; // code starts with it
+  return -1;
+}
+
 async function getJson(url, signal) {
   const res = await fetch(url, { signal });
   const body = await res.json();
@@ -150,7 +182,8 @@ export default function AdminUnits() {
   const [type, setType] = useState(""); // selected village / town type
   const [typeList, setTypeList] = useState({ village: [], town: [] }); // [{ type, count }]
   const [counts, setCounts] = useState([]);
-  const [result, setResult] = useState(null);
+  const [serverResult, setServerResult] = useState(null);
+  const [allRows, setAllRows] = useState(null); // used only while searching
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -204,20 +237,51 @@ export default function AdminUnits() {
   // rows per page
   const pageSize = LARGE_LEVELS.includes(level) ? 500 : 50;
 
+  const term = normalize(search);
+  const searching = term !== "";
+  const baseQuery = new URLSearchParams({ ...scope, ...sort, ...(type ? { type } : {}) }).toString();
+  const allKey = `${source}?${baseQuery}`;
+
+  // normal view: one page at a time
   useEffect(() => {
+    if (searching) return;
     const controller = new AbortController();
-    setResult(null);
+    setServerResult(null);
     setError("");
-    const timer = setTimeout(() => {
-      getJson(`${API_URL}/${source}?${tableQuery}&page=${page}&limit=${pageSize}`, controller.signal)
-        .then(setResult)
-        .catch((err) => err.name !== "AbortError" && setError(err.message));
-    }, 250);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [level, source, tableQuery, page, pageSize]);
+    getJson(`${API_URL}/${source}?${baseQuery}&page=${page}&limit=${pageSize}`, controller.signal)
+      .then(setServerResult)
+      .catch((err) => err.name !== "AbortError" && setError(err.message));
+    return () => controller.abort();
+  }, [searching, source, baseQuery, page, pageSize]);
+
+  // search view: load all rows once, then filter in the browser
+  useEffect(() => {
+    if (!searching || allRows?.key === allKey) return;
+    const controller = new AbortController();
+    setError("");
+    getJson(`${API_URL}/${allKey}&all=1`, controller.signal)
+      .then((body) => setAllRows({ key: allKey, columns: body.columns, data: body.data }))
+      .catch((err) => err.name !== "AbortError" && setError(err.message));
+    return () => controller.abort();
+  }, [searching, allKey, allRows]);
+
+  const matches = useMemo(() => {
+    if (!searching || allRows?.key !== allKey) return null;
+    const found = allRows.data
+      .map((row) => ({ row, rank: matchRank(row, level, term) }))
+      .filter((item) => item.rank !== -1);
+    // best matches first, unless a column was clicked to sort
+    if (!sort.sort) found.sort((a, b) => a.rank - b.rank);
+    return found.map((item) => item.row);
+  }, [searching, allRows, allKey, level, term, sort.sort]);
+
+  const result = !searching
+    ? serverResult
+    : matches && {
+        columns: allRows.columns,
+        data: matches.slice((page - 1) * pageSize, page * pageSize),
+        total: matches.length,
+      };
 
   const open = (nextLevel, nextPath = path) => {
     const newPath = nextPath.slice(0, (DEPTH[nextLevel] ?? 6) - 1);
@@ -402,7 +466,7 @@ export default function AdminUnits() {
             {/* <button type="button" className="back-btn" disabled={!history.length && !hlb} onClick={back}>← Back</button> */}
             <div className="search-box">
               <span>⌕</span>
-              <input type="text" value={search} placeholder="Search..."
+              <input type="text" value={search} placeholder="Search name or code..."
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
             </div>
             {/* <button type="button" className="excel-icon-btn" disabled={saving}
