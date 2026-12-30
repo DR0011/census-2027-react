@@ -379,7 +379,7 @@ export default function AdminUnits() {
             || (picked === "town" && key === "village");
           return (
             <button key={key} type="button" onClick={() => open(key)}
-              disabled={blank && key === "ward"} // a village has no wards to open
+              // disabled={blank && key === "ward"} // a village has no wards to open
               className={`count-box ${level === key ? "active-box" : ""}`}>
               <span className="count-box-label">{label}</span>
               <strong className={selected ? "count-box-selected" : "count-box-value"}>{blank ? "" : value}</strong>
