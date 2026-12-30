@@ -314,7 +314,7 @@ export default function AdminUnits() {
       for (const key of levels) {
         const query = levels.length > 1 ? "" : tableQuery;
         const endpoint = levels.length === 1 && key === "village" && isCT(type) ? "town" : key;
-        const { columns, data } = await getJson(`${API_URL}/${endpoint}?${query}&all=1`);
+        const { columns, data } = await getJson(`${API_URL}/${endpoint}?${query}&all=1${levels.length > 1 ? "&withCT=1" : ""}`);
         // Excel uses the same hidden columns and column order as the table on screen
         const ordered = arrangeColumns(key, columns.filter(isVisible));
         const rows = data.map((row, i) =>
@@ -379,7 +379,6 @@ export default function AdminUnits() {
             || (picked === "town" && key === "village");
           return (
             <button key={key} type="button" onClick={() => open(key)}
-              // disabled={blank && key === "ward"} // a village has no wards to open
               className={`count-box ${level === key ? "active-box" : ""}`}>
               <span className="count-box-label">{label}</span>
               <strong className={selected ? "count-box-selected" : "count-box-value"}>{blank ? "" : value}</strong>

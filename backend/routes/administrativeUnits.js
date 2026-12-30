@@ -138,6 +138,10 @@ function buildWhere(level, query, columns) {
     where.push(`${TYPE_COLUMN} = ?`);
     params.push(String(query.type));
   }
+  // CT is shown with the villages, so the town table lists it only when asked for
+  if (level === LEVELS.town && !query.withCT && String(query.type || "").toUpperCase() !== "CT") {
+    where.push(`UPPER(TRIM(${TYPE_COLUMN})) <> 'CT'`);
+  }
   const search = buildSearch(level, query.search, columns);
   if (search) {
     where.push(search.clause);
@@ -162,7 +166,7 @@ function fail(res, error) {
 router.get("/counts", async (req, res) => {
   try {
     const entries = await Promise.all(
-      Object.entries(LEVELS).map(async ([key, level]) => [key, await count(level, { ...req.query, search: "", type: "" })])
+      Object.entries(LEVELS).map(async ([key, level]) => [key, await count(level, { ...req.query, search: "", type: "", withCT: "1" })])
     );
     res.json(Object.fromEntries(entries));
   } catch (error) {
@@ -178,7 +182,7 @@ router.get("/types", async (req, res) => {
 
   try {
     const columns = await getColumns(level.table);
-    const { clause, params } = buildWhere(level, { ...req.query, search: "", type: "" }, columns);
+    const { clause, params } = buildWhere(level, { ...req.query, search: "", type: "", withCT: "1" }, columns);
     const [rows] = await db.query(
       `SELECT ${TYPE_COLUMN} AS type, COUNT(*) AS count FROM ${level.table}
        ${clause ? `${clause} AND` : "WHERE"} ${TYPE_COLUMN} IS NOT NULL AND ${TYPE_COLUMN} <> ''
