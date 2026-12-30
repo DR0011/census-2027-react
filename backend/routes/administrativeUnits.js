@@ -72,12 +72,16 @@ async function getColumns(table) {
 // compare without capitals and spaces: "TamilNadu" = "Tamil Nadu"
 const plain = (column) => `REPLACE(LOWER(CAST(\`${column}\` AS CHAR)), ' ', '')`;
 
+// views may use another year or no "rev" prefix, e.g. stname2027 ~ stname2026 ~ stname
+const stem = (name) => name.replace(/_/g, "").replace(/^rev/, "").replace(/20\d\d$/, "");
+const findColumn = (columns, wanted) =>
+  (columns.find(([c]) => c === wanted) || columns.find(([c]) => stem(c) === stem(wanted)) || [])[0];
+
 // the WHERE condition and the best-match order for the search box
 function buildSearch(level, text, columns) {
   const term = String(text || "").toLowerCase().replace(/\s+/g, "");
   if (!term) return null;
   const like = term.replace(/[\\%_]/g, "\\$&"); // % and _ are normal characters
-  const has = (name) => columns.some(([c]) => c === name);
 
   const where = [];
   const whereParams = [];
@@ -89,23 +93,31 @@ function buildSearch(level, text, columns) {
   };
 
   level.search.forEach((key, i) => {
-    const [name, code] = SEARCH_COLUMNS[key];
-    if (has(name)) {
+    const [name, code] = SEARCH_COLUMNS[key].map((c) => findColumn(columns, c));
+    if (name) {
       where.push(`${plain(name)} LIKE ?`);
       whereParams.push(`%${like}%`);
       addRank(`${plain(name)} = ?`, term); // exact name
       addRank(`${plain(name)} LIKE ?`, `${like}%`); // starts with
       addRank(`${plain(name)} LIKE ?`, `%${like}%`); // contains
     }
-    if (has(code)) {
+    if (code) {
       // own code: beginning is enough; parent code: must be the same
       where.push(`${plain(code)} LIKE ?`);
       whereParams.push(i === 0 ? `${like}%` : like);
     }
   });
 
+  // no expected column in this table: search every column instead of showing nothing
+  if (!where.length) {
+    for (const [c] of columns) {
+      where.push(`${plain(c)} LIKE ?`);
+      whereParams.push(`%${like}%`);
+    }
+  }
+
   return {
-    clause: where.length ? `(${where.join(" OR ")})` : "1 = 0",
+    clause: `(${where.join(" OR ")})`,
     params: whereParams,
     rank: cases.length ? `CASE ${cases.join(" ")} ELSE ${cases.length} END` : "",
     rankParams,
