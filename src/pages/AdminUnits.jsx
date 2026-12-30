@@ -97,10 +97,14 @@ function arrangeColumns(level, columns) {
     return i === -1 ? LEAD_COLUMNS.length : i;
   };
   // stable sort: state code and name first, everything else keeps its place
-  return list
+  const sorted = list
     .map((col, i) => ({ col, i }))
     .sort((a, b) => rank(a.col) - rank(b.col) || a.i - b.i)
     .map(({ col }) => col);
+  if (level !== "hlb") return sorted;
+  // HLB table: nothing is shown after Full HLB Code
+  const last = sorted.findIndex(([name]) => clean(name).startsWith("fullhlb"));
+  return last === -1 ? sorted : sorted.slice(0, last + 1);
 }
 
 // type boxes that should not be shown
