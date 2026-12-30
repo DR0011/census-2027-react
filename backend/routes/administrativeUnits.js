@@ -29,15 +29,15 @@ const MAX_PAGE_SIZE = 500;
 // typed: the level can be filtered with ?type=RV
 // order: default sort (used when the page has not clicked a column heading);
 //        columns that do not exist in the table are skipped
-// search: what the search box looks in, the level's own name first, then its parents
+// search: what the search box looks in (only the level's own name and code)
 const LEVELS = {
   state: { table: "vw_st2027", filters: 0, search: ["state"] }, // vw_st2027 is a view (no row_id column)
   district: { table: "vw_dt2027", filters: 1, order: ["revdtsh2027"], search: ["district"] },
-  subdistrict: { table: "vw_sd2027", filters: 2, order: ["revdtsh2027", "revsdsh2027"], search: ["subdistrict", "district"] },
-  village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"], search: ["village", "subdistrict", "district"] },
-  town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE} AND ${NOT_HIDDEN_TYPE}`, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"], search: ["village", "subdistrict", "district"] },
-  ward: { table: "xl_wd2027", filters: 4, search: ["ward", "village", "subdistrict", "district"] },
-  hlb: { table: "xl_hlb2027", filters: 5, search: ["hlb", "village", "subdistrict", "district"] },
+  subdistrict: { table: "vw_sd2027", filters: 2, order: ["revdtsh2027", "revsdsh2027"], search: ["subdistrict"] },
+  village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"], search: ["village"] },
+  town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE} AND ${NOT_HIDDEN_TYPE}`, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"], search: ["village"] },
+  ward: { table: "xl_wd2027", filters: 4, search: ["ward"] },
+  hlb: { table: "xl_hlb2027", filters: 5, search: ["hlb"] },
 };
 // [name column, code column]
 const SEARCH_COLUMNS = {

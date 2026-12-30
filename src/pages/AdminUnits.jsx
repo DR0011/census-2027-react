@@ -132,11 +132,11 @@ const getValue = (row, key) => {
 const SEARCH_LEVELS = {
   state: ["state"],
   district: ["district"],
-  subdistrict: ["subdistrict", "district"],
-  village: ["village", "subdistrict", "district"],
-  town: ["town", "subdistrict", "district"],
-  ward: ["ward", "town", "subdistrict", "district"],
-  hlb: ["hlb", "village", "subdistrict", "district"],
+  subdistrict: ["subdistrict"],
+  village: ["village"],
+  town: ["town"],
+  ward: ["ward"],
+  hlb: ["hlb"],
 };
 
 async function getJson(url, signal) {
@@ -373,11 +373,16 @@ export default function AdminUnits() {
           }
           // show a dash instead of 0
           const value = selected || (count === undefined ? "..." : Number(count) === 0 ? "-" : count);
+          // a village has no town or ward, and a town / ward has no village
+          const picked = path[3]?.from; // "village" or "town" once one is selected
+          const blank = (picked === "village" && (key === "town" || key === "ward"))
+            || (picked === "town" && key === "village");
           return (
             <button key={key} type="button" onClick={() => open(key)}
+              disabled={blank && key === "ward"} // a village has no wards to open
               className={`count-box ${level === key ? "active-box" : ""}`}>
               <span className="count-box-label">{label}</span>
-              <strong className={selected ? "count-box-selected" : "count-box-value"}>{value}</strong>
+              <strong className={selected ? "count-box-selected" : "count-box-value"}>{blank ? "" : value}</strong>
             </button>
           );
         })}
