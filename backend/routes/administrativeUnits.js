@@ -29,14 +29,24 @@ const MAX_PAGE_SIZE = 500;
 // typed: the level can be filtered with ?type=RV
 // order: default sort (used when the page has not clicked a column heading);
 //        columns that do not exist in the table are skipped
+// search: what the search box looks in, the level's own name first, then its parents
 const LEVELS = {
-  state: { table: "vw_st2027", filters: 0 }, // vw_st2027 is a view (no row_id column)
-  district: { table: "vw_dt2027", filters: 1, order: ["revdtsh2027"] },
-  subdistrict: { table: "vw_sd2027", filters: 2, order: ["revdtsh2027", "revsdsh2027"] },
-  village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"] },
-  town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE} AND ${NOT_HIDDEN_TYPE}`, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"] },
-  ward: { table: "xl_wd2027", filters: 4 },
-  hlb: { table: "xl_hlb2027", filters: 5 },
+  state: { table: "vw_st2027", filters: 0, search: ["state"] }, // vw_st2027 is a view (no row_id column)
+  district: { table: "vw_dt2027", filters: 1, order: ["revdtsh2027"], search: ["district"] },
+  subdistrict: { table: "vw_sd2027", filters: 2, order: ["revdtsh2027", "revsdsh2027"], search: ["subdistrict", "district"] },
+  village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"], search: ["village", "subdistrict", "district"] },
+  town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE} AND ${NOT_HIDDEN_TYPE}`, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"], search: ["village", "subdistrict", "district"] },
+  ward: { table: "xl_wd2027", filters: 4, search: ["ward", "village", "subdistrict", "district"] },
+  hlb: { table: "xl_hlb2027", filters: 5, search: ["hlb", "village", "subdistrict", "district"] },
+};
+// [name column, code column]
+const SEARCH_COLUMNS = {
+  state: ["stname2027", "stsh2027"],
+  district: ["dtname2027", "revdtsh2027"],
+  subdistrict: ["sdname2027", "revsdsh2027"],
+  village: ["vtname2027", "revvtsh2027"], // also used for towns
+  ward: ["vpname2027", "ward2027"],
+  hlb: ["hlb2027", "fullhlb2027"],
 };
 const FILTERS = [
   ["stateCode", "stsh2027"], ["districtCode", "revdtsh2027"], ["subdistrictCode", "revsdsh2027"],
@@ -59,6 +69,49 @@ async function getColumns(table) {
   return columnCache[table];
 }
 
+// compare without capitals and spaces: "TamilNadu" = "Tamil Nadu"
+const plain = (column) => `REPLACE(LOWER(CAST(\`${column}\` AS CHAR)), ' ', '')`;
+
+// the WHERE condition and the best-match order for the search box
+function buildSearch(level, text, columns) {
+  const term = String(text || "").toLowerCase().replace(/\s+/g, "");
+  if (!term) return null;
+  const like = term.replace(/[\\%_]/g, "\\$&"); // % and _ are normal characters
+  const has = (name) => columns.some(([c]) => c === name);
+
+  const where = [];
+  const whereParams = [];
+  const cases = [];
+  const rankParams = [];
+  const addRank = (condition, value) => {
+    cases.push(`WHEN ${condition} THEN ${cases.length}`);
+    rankParams.push(value);
+  };
+
+  level.search.forEach((key, i) => {
+    const [name, code] = SEARCH_COLUMNS[key];
+    if (has(name)) {
+      where.push(`${plain(name)} LIKE ?`);
+      whereParams.push(`%${like}%`);
+      addRank(`${plain(name)} = ?`, term); // exact name
+      addRank(`${plain(name)} LIKE ?`, `${like}%`); // starts with
+      addRank(`${plain(name)} LIKE ?`, `%${like}%`); // contains
+    }
+    if (has(code)) {
+      // own code: beginning is enough; parent code: must be the same
+      where.push(`${plain(code)} LIKE ?`);
+      whereParams.push(i === 0 ? `${like}%` : like);
+    }
+  });
+
+  return {
+    clause: where.length ? `(${where.join(" OR ")})` : "1 = 0",
+    params: whereParams,
+    rank: cases.length ? `CASE ${cases.join(" ")} ELSE ${cases.length} END` : "",
+    rankParams,
+  };
+}
+
 function buildWhere(level, query, columns) {
   const where = level.extra ? [level.extra] : [];
   const params = [];
@@ -73,12 +126,12 @@ function buildWhere(level, query, columns) {
     where.push(`${TYPE_COLUMN} = ?`);
     params.push(String(query.type));
   }
-  const search = String(query.search || "").trim();
+  const search = buildSearch(level, query.search, columns);
   if (search) {
-    where.push(`(${columns.map(([c]) => `\`${c}\` LIKE ?`).join(" OR ")})`);
-    params.push(...columns.map(() => `%${search}%`));
+    where.push(search.clause);
+    params.push(...search.params);
   }
-  return { clause: where.length ? `WHERE ${where.join(" AND ")}` : "", params };
+  return { clause: where.length ? `WHERE ${where.join(" AND ")}` : "", params, search };
 }
 
 async function count(level, query) {
@@ -133,7 +186,7 @@ router.get("/:level", async (req, res) => {
 
   try {
     const columns = await getColumns(level.table);
-    const { clause, params } = buildWhere(level, req.query, columns);
+    const { clause, params, search } = buildWhere(level, req.query, columns);
 
     // sorting: a clicked column heading wins; otherwise the level's default order
     // (district code, sub-district code, village code ...); otherwise row_id,
@@ -150,11 +203,16 @@ router.get("/:level", async (req, res) => {
       !clicked && hasState
         ? [`CASE WHEN \`stsh2027\` = '${FIRST_STATE_CODE}' THEN 0 ELSE 1 END ASC`, "`stsh2027` ASC"]
         : [];
-    const orderBy = [
+    const baseOrder = [
       ...lead,
       ...sortColumns.map((c) => `\`${c}\` ${direction}`),
       ...(columns.hasRowId && !sortColumns.includes("row_id") ? ["row_id ASC"] : []),
     ].join(", ");
+
+    // while searching, the best matches come first (unless a heading was clicked)
+    const ranked = !clicked && search && search.rank;
+    const orderBy = ranked ? `${search.rank}, ${baseOrder}` : baseOrder;
+    const dataParams = ranked ? [...params, ...search.rankParams] : params;
 
     // pagination: the frontend sends ?limit=, never more than MAX_PAGE_SIZE
     const defaultSize = LARGE_LEVELS.includes(req.params.level) ? 500 : 50;
@@ -165,12 +223,12 @@ router.get("/:level", async (req, res) => {
 
     // views have no row_id, so generate one (needs MySQL 8+).
     // On MySQL 5.7 or older, replace the ROW_NUMBER() line with: `\`stsh2027\` AS row_id`
-    const idSelect = columns.hasRowId ? "row_id" : `ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS row_id`;
+    const idSelect = columns.hasRowId ? "row_id" : `ROW_NUMBER() OVER (ORDER BY ${baseOrder}) AS row_id`;
 
     const [data] = await db.query(
       `SELECT ${idSelect}, ${names} FROM ${level.table} ${clause}
        ORDER BY ${orderBy} ${limit}`,
-      params
+      dataParams
     );
     res.json({ columns, data, total: await count(level, req.query) });
   } catch (error) {
