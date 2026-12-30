@@ -258,7 +258,8 @@ export default function AdminUnits() {
   const selectRow = (row) => {
     if (level === "hlb") return setHlb(getValue(row, "hlb2027"));
     // CT rows are shown in the village table but belong to towns, so they open wards
-    const viewKind = level === "village" && isCT(type) ? "town" : level;
+    const ctRow = isCT(type) || isCT(getValue(row, "vtcivic2027") ?? "");
+    const viewKind = level === "village" && ctRow ? "town" : level;
     // which box each step belongs to (wards belong to towns)
     const kind = TYPED.includes(level) ? viewKind : path[3]?.from || "town";
     const from = ["state", "district", "subdistrict", kind, "ward"];
@@ -314,7 +315,7 @@ export default function AdminUnits() {
       for (const key of levels) {
         const query = levels.length > 1 ? "" : tableQuery;
         const endpoint = levels.length === 1 && key === "village" && isCT(type) ? "town" : key;
-        const { columns, data } = await getJson(`${API_URL}/${endpoint}?${query}&all=1${levels.length > 1 ? "&withCT=1" : ""}`);
+        const { columns, data } = await getJson(`${API_URL}/${endpoint}?${query}&all=1`);
         // Excel uses the same hidden columns and column order as the table on screen
         const ordered = arrangeColumns(key, columns.filter(isVisible));
         const rows = data.map((row, i) =>

@@ -34,7 +34,7 @@ const LEVELS = {
   state: { table: "vw_st2027", filters: 0, search: ["state"] }, // vw_st2027 is a view (no row_id column)
   district: { table: "vw_dt2027", filters: 1, order: ["revdtsh2027"], search: ["district"] },
   subdistrict: { table: "vw_sd2027", filters: 2, order: ["revdtsh2027", "revsdsh2027"], search: ["subdistrict"] },
-  village: { table: "xl_vt2027", filters: 3, extra: IS_VILLAGE, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"], search: ["village"] },
+  village: { table: "xl_vt2027", filters: 3, extra: `(${IS_VILLAGE} OR UPPER(TRIM(${TYPE_COLUMN})) = 'CT')`, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"], search: ["village"] },
   town: { table: "xl_vt2027", filters: 3, extra: `NOT ${IS_VILLAGE} AND ${NOT_HIDDEN_TYPE}`, typed: true, order: ["revdtsh2027", "revsdsh2027", "revvtsh2027"], search: ["village"] },
   ward: { table: "xl_wd2027", filters: 4, search: ["ward"] },
   hlb: { table: "xl_hlb2027", filters: 5, search: ["hlb"] },
