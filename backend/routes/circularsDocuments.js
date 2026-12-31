@@ -305,8 +305,10 @@ function mapRecord(config, rawRow) {
     if (!isNotification && OUTPUT_ALIASES[field]) record[OUTPUT_ALIASES[field]] = value;
   }
 
+  // Used by the frontend to show the last added record first
+  record.created_at = row.created_at ?? null;
+
   if (isNotification) {
-    record.created_at = row.created_at ?? null;
     record.updated_at = row.updated_at ?? null;
   } else {
     record.sr_no = record.srNo = row.sr_no ?? "";

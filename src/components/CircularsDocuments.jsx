@@ -174,6 +174,7 @@ function normalize(row, config) {
     out[name] = name.endsWith("_date") ? toInputDate(pick(name)) : pick(name);
   }
   for (const [, , link] of config.uploads) out[link] = cleanPdf(pick(link));
+  out.created_at = pick("created_at");
   return out;
 }
 
@@ -367,8 +368,10 @@ export default function CircularsDocuments() {
     () => allRecords
       .filter((r) => isAll || r.section_name === section)
       .sort((a, b) => {
-        const added = a.id - b.id;
-        if (sortBy === "added" && !isAll) return added;
+        // Last added comes first
+        const added =
+          String(b.created_at).localeCompare(String(a.created_at)) || b.id - a.id;
+        if (sortBy === "added") return added;
         const byDate = a.date.localeCompare(b.date);
         return (sortBy === "newest" ? -byDate : byDate) || added;
       })
@@ -423,6 +426,10 @@ export default function CircularsDocuments() {
         method: id ? "PUT" : "POST", body,
       });
       setModal(null);
+      if (!id) {
+        setSortBy("added");
+        setSearch("");
+      }
       await loadRecords();
       setSuccess(response.message || "Record saved successfully.");
     } catch (err) {
