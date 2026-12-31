@@ -164,6 +164,13 @@ function Navbar() {
           </NavLink>
         )}
 
+        {/* CIRCULARS & DOCUMENTS: ADMIN + NODAL OFFICER */}
+        {(isAdmin || user.role === "nodal_officer") && (
+          <NavLink to="/circulars-documents" className={navLinkClass}>
+            Documents
+          </NavLink>
+        )}
+
         {/* PDF UPLOAD: ADMIN ONLY */}
         {/* {isAdmin && (
           <NavLink
