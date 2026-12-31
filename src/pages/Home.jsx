@@ -10,6 +10,8 @@ const LINKS = [
   { to: '/training', icon: '🎓', label: 'Training' },
   { to: '/download', icon: '⬇️', label: 'Download' },
   { to: '/contacts', icon: '🏛️', label: 'Contact Officers' },
+  { to: '/correspondence/orders', icon: '📋', label: 'Orders' },
+{ to: '/correspondence/guidelines', icon: '📘', label: 'Guidelines' },
 ]
 
 export default function Home() {

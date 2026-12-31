@@ -108,9 +108,10 @@ function normalizeRow(row) {
 
 // =====================================================
 // MAIN COMPONENT
+// type: "Notification" | "Letter" | "Order" | "Guideline"
 // =====================================================
 
-export default function Notification() {
+export default function Notification({ type = "Notification" }) {
   const [allData, setAllData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -167,7 +168,13 @@ export default function Notification() {
         }
 
         if (!cancelled) {
-          setAllData(rows.map(normalizeRow));
+          setAllData(
+            rows
+              .filter(
+                (row) => (row.notification_type || "Notification") === type
+              )
+              .map(normalizeRow)
+          );
         }
       } catch (err) {
         if (!cancelled) {
@@ -185,7 +192,7 @@ export default function Notification() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [type]);
 
   // ===================================================
   // CLOSE FILTER POPUP ON OUTSIDE CLICK

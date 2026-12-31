@@ -26,6 +26,8 @@ import PasswordResetRequests from "./pages/PasswordResetRequests.jsx";
 import ChangePassword from "./pages/ChangePassword.jsx";
 import CircularsDocuments from "./components/CircularsDocuments.jsx";
 import PdfUpload from "./components/PdfUpload";
+import Orders from "./pages/Orders.jsx";
+import Guidelines from "./pages/Guidelines.jsx";
 import "./App.css";
 
 const API = "http://localhost:5000/api";
@@ -421,6 +423,22 @@ function AuthenticatedApp() {
               </ProtectedRoute>
             }
           />
+          <Route
+  path="/correspondence/orders"
+  element={
+    <ProtectedRoute permission="correspondence">
+      <Orders />
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/correspondence/guidelines"
+  element={
+    <ProtectedRoute permission="correspondence">
+      <Guidelines />
+    </ProtectedRoute>
+  }
+/>
 
           {/* PDF UPLOAD: ADMIN ONLY */}
           <Route
