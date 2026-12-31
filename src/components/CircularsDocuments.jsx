@@ -83,6 +83,16 @@ const DOC_TYPES = [
   ["Guidelines", "notifications", "Guideline"],
 ];
 
+// Heading shown when the page is opened from a Home card
+const PAGE_TITLES = {
+  "Circular ORGI": "ORGI Circulars",
+  "Circular DCO": "DCO Circulars",
+  Notification: "Notifications",
+  Letter: "Letters",
+  Orders: "Orders",
+  Guidelines: "Guidelines",
+};
+
 const docTypeOf = (key, type) =>
   (DOC_TYPES.find(([, s, t]) => s === key && t === type) ||
     DOC_TYPES.find(([, s]) => s === key))[0];
@@ -314,8 +324,10 @@ function RecordModal({ modal, setModal, saving, error, onSubmit, onClose }) {
 
 /* ---------------- Main component ---------------- */
 
-export default function CircularsDocuments() {
-  const [section, setSection] = useState("all");
+// initialSection: "all" shows every tab, any other value shows only that section
+export default function CircularsDocuments({ initialSection = "all" }) {
+  const singlePage = initialSection !== "all";
+  const [section, setSection] = useState(initialSection);
   const [data, setData] = useState({ orgi: [], dco: [], notifications: [] });
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -335,6 +347,8 @@ export default function CircularsDocuments() {
     setError("");
     const problems = [];
     await Promise.all(Object.entries(SECTIONS).map(async ([key, item]) => {
+      // A single page loads only its own table
+      if (singlePage && key !== DOC_TYPES.find(([label]) => label === initialSection)[1]) return;
       try {
         const rows = toRows(await apiRequest(item.endpoint)).map((row) => normalize(row, item));
         setData((prev) => ({ ...prev, [key]: rows }));
@@ -344,7 +358,7 @@ export default function CircularsDocuments() {
     }));
     setError(problems.join(" | "));
     setLoading(false);
-  }, []);
+  }, [initialSection, singlePage]);
 
   useEffect(() => { loadRecords(); }, [loadRecords]);
 
@@ -483,30 +497,32 @@ export default function CircularsDocuments() {
   return (
     <div className="cd-page">
       <div className="cd-page-header">
-        <h1>Census 2027 - Documents</h1>
-        <p>Manage ORGI circulars, DCO Gujarati documents and notifications.</p>
+        <h1>{singlePage ? PAGE_TITLES[initialSection] : "Census 2027 - Documents"}</h1>
+        {!singlePage && <p>Manage ORGI circulars, DCO Gujarati documents and notifications.</p>}
       </div>
 
-      {/* Tabs and Add Record on one line */}
-      <div className="cd-tabbar">
-        <div className="cd-tabs" role="tablist" aria-label="Circular category">
-          {["all", ...DOC_TYPES.map(([label]) => label)].map((key) => (
-            <button key={key} type="button" role="tab" aria-selected={section === key}
-              className={`cd-tab ${section === key ? "active" : ""}`} onClick={() => changeSection(key)}>
-              {key === "all" ? "All" : key}
-              <span className="cd-badge">
-                {allRecords.filter((r) => key === "all" || r.section_name === key).length}
-              </span>
+      {/* Tabs and Add Record: only on the Documents page */}
+      {!singlePage && (
+        <div className="cd-tabbar">
+          <div className="cd-tabs" role="tablist" aria-label="Circular category">
+            {["all", ...DOC_TYPES.map(([label]) => label)].map((key) => (
+              <button key={key} type="button" role="tab" aria-selected={section === key}
+                className={`cd-tab ${section === key ? "active" : ""}`} onClick={() => changeSection(key)}>
+                {key === "all" ? "All" : key}
+                <span className="cd-badge">
+                  {allRecords.filter((r) => key === "all" || r.section_name === key).length}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {isAdmin && isAll && (
+            <button type="button" className="cd-btn cd-btn-primary" onClick={() => openModal("orgi")}>
+              + Add Record
             </button>
-          ))}
+          )}
         </div>
-
-        {isAdmin && isAll && (
-          <button type="button" className="cd-btn cd-btn-primary" onClick={() => openModal("orgi")}>
-            + Add Record
-          </button>
-        )}
-      </div>
+      )}
 
       {error && !modal && <div className="cd-alert cd-alert-error" role="alert">{error}</div>}
       {success && <div className="cd-alert cd-alert-success" role="status">{success}</div>}
