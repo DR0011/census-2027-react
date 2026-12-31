@@ -5,14 +5,10 @@ import {
   Route,
   Navigate,
   useNavigate,
-  useLocation,
 } from "react-router-dom";
 
+import Home from "./pages/Home.jsx";
 import AdminUnits from "./pages/AdminUnits.jsx";
-import Circulars from "./pages/Circulars.jsx";
-import Documents from "./pages/Documents.jsx";
-import Notification from "./pages/Notification.jsx";
-import Letters from "./pages/Letters.jsx";
 import Training from "./pages/Training.jsx";
 import Publicity from "./pages/Publicity.jsx";
 import Reporting from "./pages/Reporting.jsx";
@@ -26,8 +22,6 @@ import PasswordResetRequests from "./pages/PasswordResetRequests.jsx";
 import ChangePassword from "./pages/ChangePassword.jsx";
 import CircularsDocuments from "./components/CircularsDocuments.jsx";
 import PdfUpload from "./components/PdfUpload";
-import Orders from "./pages/Orders.jsx";
-import Guidelines from "./pages/Guidelines.jsx";
 import "./App.css";
 
 const API = "http://localhost:5000/api";
@@ -156,18 +150,6 @@ function AdminOnly({ children }) {
       {children}
     </ProtectedRoute>
   );
-}
-
-/* =========================================
-   HOME PAGE
-   Shows the Circulars & Documents UI
-========================================= */
-
-function HomePage() {
-  // A new key on every Home click reopens the page on the "All" tab
-  const { key } = useLocation();
-
-  return <CircularsDocuments key={key} />;
 }
 
 /* =========================================
@@ -364,7 +346,7 @@ function AuthenticatedApp() {
             path="/"
             element={
               <ProtectedRoute permission="home">
-                <HomePage />
+                <Home />
               </ProtectedRoute>
             }
           />
@@ -404,7 +386,10 @@ function AuthenticatedApp() {
             path="/correspondence/circular-orig"
             element={
               <ProtectedRoute permission="correspondence">
-                <Circulars />
+                <CircularsDocuments
+                  key="Circular ORGI"
+                  initialSection="Circular ORGI"
+                />
               </ProtectedRoute>
             }
           />
@@ -413,7 +398,10 @@ function AuthenticatedApp() {
             path="/correspondence/circular-dco"
             element={
               <ProtectedRoute permission="correspondence">
-                <Documents />
+                <CircularsDocuments
+                  key="Circular DCO"
+                  initialSection="Circular DCO"
+                />
               </ProtectedRoute>
             }
           />
@@ -422,7 +410,10 @@ function AuthenticatedApp() {
             path="/correspondence/notification"
             element={
               <ProtectedRoute permission="correspondence">
-                <Notification />
+                <CircularsDocuments
+                  key="Notification"
+                  initialSection="Notification"
+                />
               </ProtectedRoute>
             }
           />
@@ -431,7 +422,10 @@ function AuthenticatedApp() {
             path="/correspondence/letters"
             element={
               <ProtectedRoute permission="correspondence">
-                <Letters />
+                <CircularsDocuments
+                  key="Letter"
+                  initialSection="Letter"
+                />
               </ProtectedRoute>
             }
           />
@@ -440,7 +434,10 @@ function AuthenticatedApp() {
             path="/correspondence/orders"
             element={
               <ProtectedRoute permission="correspondence">
-                <Orders />
+                <CircularsDocuments
+                  key="Orders"
+                  initialSection="Orders"
+                />
               </ProtectedRoute>
             }
           />
@@ -449,7 +446,10 @@ function AuthenticatedApp() {
             path="/correspondence/guidelines"
             element={
               <ProtectedRoute permission="correspondence">
-                <Guidelines />
+                <CircularsDocuments
+                  key="Guidelines"
+                  initialSection="Guidelines"
+                />
               </ProtectedRoute>
             }
           />
