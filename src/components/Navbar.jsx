@@ -41,7 +41,7 @@ function Navbar() {
     user.role === "nodal_officer" ||
     user.role === "incharge_officer";
 
-  // Home route for the brand click
+  // Home route: shows the Circulars & Documents page
   const homeRoute = "/";
 
   // LOGOUT
@@ -147,7 +147,7 @@ function Navbar() {
           if (e.target.closest("a")) setMenuOpen(false);
         }}
       >
-        {/* HOME: ADMIN + OFFICERS */}
+        {/* HOME (DOCUMENTS PAGE): ADMIN + OFFICERS */}
         {(isAdmin || isOfficer) && (
           <NavLink to="/" end className={navLinkClass}>
             Home
@@ -161,13 +161,6 @@ function Navbar() {
             className={navLinkClass}
           >
             Administrative Units
-          </NavLink>
-        )}
-
-        {/* CIRCULARS & DOCUMENTS: ADMIN + NODAL OFFICER */}
-        {(isAdmin || user.role === "nodal_officer") && (
-          <NavLink to="/circulars-documents" className={navLinkClass}>
-            Documents
           </NavLink>
         )}
 

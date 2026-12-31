@@ -5,9 +5,9 @@ import {
   Route,
   Navigate,
   useNavigate,
+  useLocation,
 } from "react-router-dom";
 
-import Home from "./pages/Home.jsx";
 import AdminUnits from "./pages/AdminUnits.jsx";
 import Circulars from "./pages/Circulars.jsx";
 import Documents from "./pages/Documents.jsx";
@@ -156,6 +156,18 @@ function AdminOnly({ children }) {
       {children}
     </ProtectedRoute>
   );
+}
+
+/* =========================================
+   HOME PAGE
+   Shows the Circulars & Documents UI
+========================================= */
+
+function HomePage() {
+  // A new key on every Home click reopens the page on the "All" tab
+  const { key } = useLocation();
+
+  return <CircularsDocuments key={key} />;
 }
 
 /* =========================================
@@ -352,7 +364,7 @@ function AuthenticatedApp() {
             path="/"
             element={
               <ProtectedRoute permission="home">
-                <Home />
+                <HomePage />
               </ProtectedRoute>
             }
           />
@@ -423,22 +435,24 @@ function AuthenticatedApp() {
               </ProtectedRoute>
             }
           />
+
           <Route
-  path="/correspondence/orders"
-  element={
-    <ProtectedRoute permission="correspondence">
-      <Orders />
-    </ProtectedRoute>
-  }
-/>
-<Route
-  path="/correspondence/guidelines"
-  element={
-    <ProtectedRoute permission="correspondence">
-      <Guidelines />
-    </ProtectedRoute>
-  }
-/>
+            path="/correspondence/orders"
+            element={
+              <ProtectedRoute permission="correspondence">
+                <Orders />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/correspondence/guidelines"
+            element={
+              <ProtectedRoute permission="correspondence">
+                <Guidelines />
+              </ProtectedRoute>
+            }
+          />
 
           {/* PDF UPLOAD: ADMIN ONLY */}
           <Route
